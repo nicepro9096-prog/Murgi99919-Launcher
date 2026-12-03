@@ -500,45 +500,44 @@ pub fn rounded(radius: f32) -> CornerRadius {
 CornerRadius::new_all(rounded_px(radius))
 }
 pub fn load_fonts() -> Vec<(Cow<'static, str>, Bytes)> {
-const FONTS: [(&str, &str); 13] = [
-(DEFAULT_FONT, "fonts/Poppins/Poppins-Bold.ttf"),
-(DEFAULT_FONT, "fonts/Poppins/Poppins-BoldItalic.ttf"),
-(DEFAULT_FONT, "fonts/Poppins/Poppins-SemiBold.ttf"),
-(DEFAULT_FONT, "fonts/Poppins/Poppins-SemiBoldItalic.ttf"),
-(DEFAULT_FONT, "fonts/Poppins/Poppins-Medium.ttf"),
-(DEFAULT_FONT, "fonts/Poppins/Poppins-MediumItalic.ttf"),
-(DEFAULT_FONT, "fonts/Poppins/Poppins-Regular.ttf"),
-(DEFAULT_FONT, "fonts/Poppins/Poppins-Italic.ttf"),
-(DEFAULT_FONT, "fonts/Poppins/Poppins-Light.ttf"),
-(DEFAULT_FONT, "fonts/Poppins/Poppins-LightItalic.ttf"),
-(MONO_FONT, "fonts/JetBrainsMono/JetBrainsMonoVariable.ttf"),
-(MINECRAFT_FONT, "fonts/Minecraft/Minecraft-Regular.otf"),
-(MINECRAFT_FONT, "fonts/Minecraft/Minecraft-Bold.otf"),
-];
-let mut fonts: Vec<(Cow<'static, str>, Bytes)> = FONTS
-.iter()
-.filter_map(|&(family, file)| {
-let bytes = AppAssets::get_bytes(file).or_else(|| {
-tracing::error!("Failed to load embedded font '{file}'");
-None
-})?;
-Some((Cow::Borrowed(family), bytes))
-})
-.collect();
-for theme in themes() {
-for (family, files) in &theme.font_files {
-for file in files {
-let Some(path) = theme.dir.as_deref().map(|dir| dir.join(file)) else {
-continue;
-};
-match std::fs::read(&path) {
-Ok(bytes) => fonts.push((Cow::Owned(family.clone()), Bytes::from(bytes))),
-Err(err) => {
-tracing::error!("Failed to load theme font '{}': {err}", path.display())
+pub fn load_fonts() -> Vec<(Cow<'static, str>, Bytes)> {
+    const FONTS: [(&str, &str); 13] = [
+        (DEFAULT_FONT, "fonts/Poppins/Poppins-Bold.ttf"),
+        (DEFAULT_FONT, "fonts/Poppins/Poppins-BoldItalic.ttf"),
+        (DEFAULT_FONT, "fonts/Poppins/Poppins-SemiBold.ttf"),
+        (DEFAULT_FONT, "fonts/Poppins/Poppins-SemiBoldItalic.ttf"),
+        (DEFAULT_FONT, "fonts/Poppins/Poppins-Medium.ttf"),
+        (DEFAULT_FONT, "fonts/Poppins/Poppins-MediumItalic.ttf"),
+        (DEFAULT_FONT, "fonts/Poppins/Poppins-Regular.ttf"),
+        (DEFAULT_FONT, "fonts/Poppins/Poppins-Italic.ttf"),
+        (DEFAULT_FONT, "fonts/Poppins/Poppins-Light.ttf"),
+        (DEFAULT_FONT, "fonts/Poppins/Poppins-LightItalic.ttf"),
+        (MONO_FONT, "fonts/JetBrainsMono/JetBrainsMonoVariable.ttf"),
+        (MINECRAFT_FONT, "fonts/Minecraft/Minecraft-Regular.otf"),
+        (MINECRAFT_FONT, "fonts/Minecraft/Minecraft-Bold.otf"),
+    ];
+
+    let mut fonts: Vec<(Cow<'static, str>, Bytes)> = FONTS
+        .iter()
+        .filter_map(|&(family, file)| {
+            let bytes = AppAssets::get_bytes(file)?;
+            Some((Cow::Borrowed(family), bytes))
+        })
+        .collect();
+
+    for theme in themes() {
+        for (family, files) in &theme.font_files {
+            for file in files {
+                let Some(path) = theme.dir.as_deref().map(|dir| dir.join(file)) else {
+                    continue;
+                };
+                if let Ok(bytes) = std::fs::read(&path) {
+                    fonts.push((Cow::Owned(family.clone()), Bytes::from(bytes)));
+                }
+            }
+        }
+    }
+
+    fonts
 }
-}
-}
-}
-}
-fonts
-}
+
