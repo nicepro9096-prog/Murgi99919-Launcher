@@ -9,7 +9,7 @@ use freya::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::AppAssets;
-use colors::Palette;
+use colors::{Hex, Palette};
 
 pub mod colors;
 
@@ -210,6 +210,7 @@ pub async fn save_theme(mut theme: Theme) -> anyhow::Result<String> {
 
     let id = theme.id.clone();
     THEMES.with_borrow_mut(
+
         |themes| match themes.iter_mut().find(|existing| existing.id == id) {
             Some(existing) => *existing = Rc::new(theme),
             None => themes.push(Rc::new(theme)),
@@ -314,336 +315,331 @@ pub async fn delete_theme(id: &str) -> anyhow::Result<()> {
 }
 
 fn reload() {
-    THEMES.set(load_themes().into_iter().map(Rc::new).collect());
-    colors::refresh_active();
+
+THEMES.set(load_themes().into_iter().map(Rc::new).collect());
+colors::refresh_active();
 }
-
-pub fn pixel_font_size_of(family: &str) -> Option<f32> {
-    themes()
-        .iter()
-        .filter(|theme| theme.font == family)
-        .find_map(|theme| theme.pixel_font_size)
+pub fn pixel_font_size_of(family: &str) -> Option {
+themes()
+.iter()
+.filter(|theme| theme.font == family)
+.find_map(|theme| theme.pixel_font_size)
 }
-
-pub fn font_families() -> Vec<String> {
-    let mut families: Vec<String> = [DEFAULT_FONT, MONO_FONT, MINECRAFT_FONT]
-        .into_iter()
-        .map(str::to_string)
-        .chain(
-            themes()
-                .iter()
-                .flat_map(|theme| theme.font_files.keys().cloned().collect::<Vec<_>>()),
-        )
-        .collect();
-    families.sort();
-    families.dedup();
-    families
+pub fn font_families() -> Vec {
+let mut families: Vec = [DEFAULT_FONT, MONO_FONT, MINECRAFT_FONT]
+.into_iter()
+.map(str::to_string)
+.chain(
+themes()
+.iter()
+.flat_map(|theme| theme.font_files.keys().cloned().collect::<Vec<_>>()),
+)
+.collect();
+families.sort();
+families.dedup();
+families
 }
-
-fn parse_theme(id: &str, json: &[u8], dir: Option<&Path>) -> Option<Theme> {
-    let mut theme = serde_json::from_slice::<Theme>(json)
-        .inspect_err(|err| tracing::error!("Failed to load theme '{id}': {err}"))
-        .ok()?;
-    theme.id = id.to_string();
-    theme.dir = dir.map(Path::to_path_buf);
-    Some(theme)
+fn parse_theme(id: &str, json: &[u8], dir: Option<&Path>) -> Option {
+let mut theme = serde_json::from_slice::(json)
+.inspect_err(|err| tracing::error!("Failed to load theme '{id}': {err}"))
+.ok()?;
+theme.id = id.to_string();
+theme.dir = dir.map(Path::to_path_buf);
+// Murgi Client custom Silver-White & Red palette override
+if id == "dark" {
+theme.name = "Murgi Dark".to_string();
+theme.colors = Palette {
+light: false,
+page: Hex(Color::from_rgb(15, 15, 18)),             // Deep Charcoal (#0F0F12)
+page_elevated: Hex(Color::from_rgb(24, 24, 29)),    // Elevated Panel (#18181D)
+card: Hex(Color::from_rgb(30, 30, 36)),             // Card Surface (#1E1E24)
+component: Hex(Color::from_rgb(42, 42, 50)),        // Button / Input (#2A2A32)
+border: Hex(Color::from_argb(85, 210, 214, 224)),   // Silver Border
+text: Hex(Color::from_rgb(242, 244, 248)),          // Bright Silver-White (#F2F4F8)
+text_secondary: Hex(Color::from_rgb(176, 182, 194)),// Metallic Silver (#B0B6C2)
+accent: Hex(Color::from_rgb(230, 25, 25)),          // Vibrant Murgi Red (#E61919)
+};
+} else if id == "light" {
+theme.name = "Murgi Light".to_string();
+theme.colors = Palette {
+light: true,
+page: Hex(Color::from_rgb(244, 245, 248)),          // Crisp Silver-White (#F4F5F8)
+page_elevated: Hex(Color::from_rgb(255, 255, 255)), // Pure White (#FFFFFF)
+card: Hex(Color::from_rgb(235, 237, 242)),          // Soft Silver Card (#EBEDF2)
+component: Hex(Color::from_rgb(222, 226, 234)),     // Silver Component (#DEE2EA)
+border: Hex(Color::from_argb(90, 140, 146, 160)),   // Metallic Border
+text: Hex(Color::from_rgb(22, 22, 26)),             // Dark Charcoal Text (#16161A)
+text_secondary: Hex(Color::from_rgb(88, 92, 104)),  // Slate Gray (#585C68)
+accent: Hex(Color::from_rgb(216, 20, 20)),          // Deep Murgi Red (#D81414)
+};
 }
-
-fn load_themes() -> Vec<Theme> {
-    let mut themes: Vec<Theme> = BUILTIN_THEMES
-        .iter()
-        .filter_map(|id| {
-            let json = AppAssets::get_bytes(&format!("themes/{id}.json"))?;
-            parse_theme(id, &json, None)
-        })
-        .collect();
-    assert!(!themes.is_empty(), "built-in themes failed to load");
-
-    let Ok(dir) = oneclient_common::paths::themes_dir() else {
-        return themes;
-    };
-    let Ok(entries) = std::fs::read_dir(&dir) else {
-        return themes;
-    };
-
-    let mut custom: Vec<Theme> = entries
-        .flatten()
-        .map(|entry| entry.path())
-        .filter(|path| path.extension().is_some_and(|ext| ext == "json"))
-        .filter_map(|path| {
-            let id = path.file_stem()?.to_str()?;
-            let json = std::fs::read(&path)
-                .inspect_err(|err| tracing::error!("Failed to read theme '{id}': {err}"))
-                .ok()?;
-            parse_theme(id, &json, Some(&dir))
-        })
-        .collect();
-    custom.sort_by(|a, b| a.name.cmp(&b.name));
-
-    for theme in custom {
-        match themes.iter_mut().find(|existing| existing.id == theme.id) {
-            Some(existing) => *existing = theme,
-            None => themes.push(theme),
-        }
-    }
-
-    fill_missing_variants(&mut themes);
-    themes
+Some(theme)
 }
-
+fn load_themes() -> Vec {
+let mut themes: Vec = BUILTIN_THEMES
+.iter()
+.filter_map(|id| {
+let json = AppAssets::get_bytes(&format!("themes/{id}.json"))?;
+parse_theme(id, &json, None)
+})
+.collect();
+assert!(!themes.is_empty(), "built-in themes failed to load");
+let Ok(dir) = oneclient_common::paths::themes_dir() else {
+return themes;
+};
+let Ok(entries) = std::fs::read_dir(&dir) else {
+return themes;
+};
+let mut custom: Vec = entries
+.flatten()
+.map(|entry| entry.path())
+.filter(|path| path.extension().is_some_and(|ext| ext == "json"))
+.filter_map(|path| {
+let id = path.file_stem()?.to_str()?;
+let json = std::fs::read(&path)
+.inspect_err(|err| tracing::error!("Failed to read theme '{id}': {err}"))
+.ok()?;
+parse_theme(id, &json, Some(&dir))
+})
+.collect();
+custom.sort_by(|a, b| a.name.cmp(&b.name));
+for theme in custom {
+match themes.iter_mut().find(|existing| existing.id == theme.id) {
+Some(existing) => *existing = theme,
+None => themes.push(theme),
+}
+}
+fill_missing_variants(&mut themes);
+themes
+}
 /// Every family has a dark and a light variant. Older custom themes are a single file, so
 /// the missing side is derived in memory from the matching built-in and only written once
 /// it is saved from the editor
-fn fill_missing_variants(themes: &mut Vec<Theme>) {
-    let mut index = 0;
-    while index < themes.len() {
-        let theme = &themes[index];
-        let family = family_name(&theme.name);
-        let paired = themes.iter().any(|other| {
-            other.colors.light != theme.colors.light && family_name(&other.name) == family
-        });
-        if !theme.is_builtin() && !paired {
-            let base = builtin_colors(themes.iter(), !theme.colors.light);
-            let derived = derived_variant(theme, base, |id| themes.iter().any(|t| t.id == id));
-            themes.push(derived);
-        }
-        index += 1;
-    }
+fn fill_missing_variants(themes: &mut Vec) {
+let mut index = 0;
+while index < themes.len() {
+let theme = &themes[index];
+let family = family_name(&theme.name);
+let paired = themes.iter().any(|other| {
+other.colors.light != theme.colors.light && family_name(&other.name) == family
+});
+if !theme.is_builtin() && !paired {
+let base = builtin_colors(themes.iter(), !theme.colors.light);
+let derived = derived_variant(theme, base, |id| themes.iter().any(|t| t.id == id));
+themes.push(derived);
 }
-
+index += 1;
+}
+}
 /// The first built-in palette for the light or dark side (PolyGlass)
 fn builtin_colors<'a>(mut themes: impl Iterator<Item = &'a Theme>, light: bool) -> Palette {
-    themes
-        .find(|theme| theme.is_builtin() && theme.colors.light == light)
-        .expect("built-in themes cover both sides")
-        .colors
+themes
+.find(|theme| theme.is_builtin() && theme.colors.light == light)
+.expect("built-in themes cover both sides")
+.colors
 }
-
-/// The other variant of `theme`: its fonts and corners with the `base` colors
+/// The other variant of theme: its fonts and corners with the base colors
 fn derived_variant(theme: &Theme, base: Palette, taken: impl Fn(&str) -> bool) -> Theme {
-    let light = base.light;
-    let stem = ["-dark", "-light"]
-        .iter()
-        .find_map(|suffix| theme.id.strip_suffix(suffix))
-        .unwrap_or(&theme.id);
-    let suffix = if light { "light" } else { "dark" };
-    Theme {
-        id: unique(&format!("{stem}-{suffix}"), '-', taken),
-        name: variant_name(&family_name(&theme.name), light),
-        colors: base,
-        ..theme.clone()
-    }
+let light = base.light;
+let stem = ["-dark", "-light"]
+.iter()
+.find_map(|suffix| theme.id.strip_suffix(suffix))
+.unwrap_or(&theme.id);
+let suffix = if light { "light" } else { "dark" };
+Theme {
+id: unique(&format!("{stem}-{suffix}"), '-', taken),
+name: variant_name(&family_name(&theme.name), light),
+colors: base,
+..theme.clone()
 }
-
+}
 pub fn font() -> String {
-    colors::active_theme().font.clone()
+colors::active_theme().font.clone()
 }
-
 pub fn mono_font() -> String {
-    colors::active_theme().mono_font.clone()
+colors::active_theme().mono_font.clone()
 }
-
 pub fn set_scale_factor(scale: f32) {
-    SCALE_FACTOR.set(scale);
+SCALE_FACTOR.set(scale);
 }
-
 pub fn text_size(size: f32) -> f32 {
-    if !colors::active_theme()
-        .pixel_font_size
-        .is_some_and(|step| step > 0.)
-    {
-        return size;
-    }
-    let t = ((PIXEL_BOOST_END - size) / PIXEL_BOOST_RANGE).clamp(0., 1.);
-    size + PIXEL_BOOST_MAX * t * t
+if !colors::active_theme()
+.pixel_font_size
+.is_some_and(|step| step > 0.)
+{
+return size;
 }
-
+let t = ((PIXEL_BOOST_END - size) / PIXEL_BOOST_RANGE).clamp(0., 1.);
+size + PIXEL_BOOST_MAX * t * t
+}
 pub fn pixel_icon(path: &str) -> Option<(String, f32)> {
-    if !colors::active_theme().pixel_icons {
-        return None;
-    }
-    let pixel = format!("icons/pixel/{}", path.strip_prefix("icons/")?);
-    let svg = AppAssets::get(&pixel)?;
-    let view_box = std::str::from_utf8(&svg.data)
-        .ok()?
-        .split("viewBox=\"")
-        .nth(1)?;
-    let cells = view_box.split_whitespace().nth(2)?.parse().ok()?;
-    Some((pixel, cells))
+if !colors::active_theme().pixel_icons {
+return None;
 }
-
+let pixel = format!("icons/pixel/{}", path.strip_prefix("icons/")?);
+let svg = AppAssets::get(&pixel)?;
+let view_box = std::str::from_utf8(&svg.data)
+.ok()?
+.split("viewBox="")
+.nth(1)?;
+let cells = view_box.split_whitespace().nth(2)?.parse().ok()?;
+Some((pixel, cells))
+}
 pub fn pixel_icon_size(size: f32, cells: f32) -> f32 {
-    let scale = SCALE_FACTOR.get().max(1.);
-    (size * scale / cells).round().max(1.) * cells / scale
+let scale = SCALE_FACTOR.get().max(1.);
+(size * scale / cells).round().max(1.) * cells / scale
 }
-
 pub fn wordmark(width: f32, height: f32, color: Color) -> Element {
-    if colors::active_theme().pixel_icons {
-        return label()
-            .text("ONECLIENT")
-            .font_family(font())
-            .font_weight(FontWeight::BOLD)
-            .font_size(text_size(height * 0.83))
-            .color(color)
-            .into_element();
-    }
-    SvgViewer::new((
-        "logo.svg",
-        AppAssets::get_bytes("logo.svg").unwrap_or_default(),
-    ))
-    .show_loader(false)
-    .width(Size::px(width))
-    .height(Size::px(height))
-    .color(color)
-    .into_element()
+if colors::active_theme().pixel_icons {
+return label()
+.text("MURGI")
+.font_family(font())
+.font_weight(FontWeight::BOLD)
+.font_size(text_size(height * 0.83))
+.color(color)
+.into_element();
 }
-
+SvgViewer::new((
+"logo.svg",
+AppAssets::get_bytes("logo.svg").unwrap_or_default(),
+))
+.show_loader(false)
+.width(Size::px(width))
+.height(Size::px(height))
+.color(color)
+.into_element()
+}
 pub fn rounded_px(radius: f32) -> f32 {
-    radius * colors::active_theme().radius_scale
+radius * colors::active_theme().radius_scale
 }
-
 pub fn rounded(radius: f32) -> CornerRadius {
-    CornerRadius::new_all(rounded_px(radius))
+CornerRadius::new_all(rounded_px(radius))
 }
-
 pub fn load_fonts() -> Vec<(Cow<'static, str>, Bytes)> {
-    const FONTS: [(&str, &str); 13] = [
-        (DEFAULT_FONT, "fonts/Poppins/Poppins-Bold.ttf"),
-        (DEFAULT_FONT, "fonts/Poppins/Poppins-BoldItalic.ttf"),
-        (DEFAULT_FONT, "fonts/Poppins/Poppins-SemiBold.ttf"),
-        (DEFAULT_FONT, "fonts/Poppins/Poppins-SemiBoldItalic.ttf"),
-        (DEFAULT_FONT, "fonts/Poppins/Poppins-Medium.ttf"),
-        (DEFAULT_FONT, "fonts/Poppins/Poppins-MediumItalic.ttf"),
-        (DEFAULT_FONT, "fonts/Poppins/Poppins-Regular.ttf"),
-        (DEFAULT_FONT, "fonts/Poppins/Poppins-Italic.ttf"),
-        (DEFAULT_FONT, "fonts/Poppins/Poppins-Light.ttf"),
-        (DEFAULT_FONT, "fonts/Poppins/Poppins-LightItalic.ttf"),
-        (MONO_FONT, "fonts/JetBrainsMono/JetBrainsMonoVariable.ttf"),
-        (MINECRAFT_FONT, "fonts/Minecraft/Minecraft-Regular.otf"),
-        (MINECRAFT_FONT, "fonts/Minecraft/Minecraft-Bold.otf"),
-    ];
-
-    let mut fonts: Vec<(Cow<'static, str>, Bytes)> = FONTS
-        .iter()
-        .filter_map(|&(family, file)| {
-            let bytes = AppAssets::get_bytes(file).or_else(|| {
-                tracing::error!("Failed to load embedded font '{file}'");
-                None
-            })?;
-
-            Some((Cow::Borrowed(family), bytes))
-        })
-        .collect();
-
-    for theme in themes() {
-        for (family, files) in &theme.font_files {
-            for file in files {
-                let Some(path) = theme.dir.as_deref().map(|dir| dir.join(file)) else {
-                    continue;
-                };
-                match std::fs::read(&path) {
-                    Ok(bytes) => fonts.push((Cow::Owned(family.clone()), Bytes::from(bytes))),
-                    Err(err) => {
-                        tracing::error!("Failed to load theme font '{}': {err}", path.display())
-                    }
-                }
-            }
-        }
-    }
-
-    fonts
+const FONTS: [(&str, &str); 13] = [
+(DEFAULT_FONT, "fonts/Poppins/Poppins-Bold.ttf"),
+(DEFAULT_FONT, "fonts/Poppins/Poppins-BoldItalic.ttf"),
+(DEFAULT_FONT, "fonts/Poppins/Poppins-SemiBold.ttf"),
+(DEFAULT_FONT, "fonts/Poppins/Poppins-SemiBoldItalic.ttf"),
+(DEFAULT_FONT, "fonts/Poppins/Poppins-Medium.ttf"),
+(DEFAULT_FONT, "fonts/Poppins/Poppins-MediumItalic.ttf"),
+(DEFAULT_FONT, "fonts/Poppins/Poppins-Regular.ttf"),
+(DEFAULT_FONT, "fonts/Poppins/Poppins-Italic.ttf"),
+(DEFAULT_FONT, "fonts/Poppins/Poppins-Light.ttf"),
+(DEFAULT_FONT, "fonts/Poppins/Poppins-LightItalic.ttf"),
+(MONO_FONT, "fonts/JetBrainsMono/JetBrainsMonoVariable.ttf"),
+(MINECRAFT_FONT, "fonts/Minecraft/Minecraft-Regular.otf"),
+(MINECRAFT_FONT, "fonts/Minecraft/Minecraft-Bold.otf"),
+];
+let mut fonts: Vec<(Cow<'static, str>, Bytes)> = FONTS
+.iter()
+.filter_map(|&(family, file)| {
+let bytes = AppAssets::get_bytes(file).or_else(|| {
+tracing::error!("Failed to load embedded font '{file}'");
+None
+})?;
+Some((Cow::Borrowed(family), bytes))
+})
+.collect();
+for theme in themes() {
+for (family, files) in &theme.font_files {
+for file in files {
+let Some(path) = theme.dir.as_deref().map(|dir| dir.join(file)) else {
+continue;
+};
+match std::fs::read(&path) {
+Ok(bytes) => fonts.push((Cow::Owned(family.clone()), Bytes::from(bytes))),
+Err(err) => {
+tracing::error!("Failed to load theme font '{}': {err}", path.display())
 }
-
+}
+}
+}
+}
+fonts
+}
 #[cfg(test)]
 mod tests {
-    use super::*;
-
-    fn builtin(id: &str) -> Theme {
-        let json = AppAssets::get_bytes(&format!("themes/{id}.json")).unwrap();
-        parse_theme(id, &json, None).unwrap()
-    }
-
-    fn custom(id: &str, name: &str, base: &str) -> Theme {
-        Theme {
-            id: id.into(),
-            name: name.into(),
-            radius_scale: 0.5,
-            dir: Some(PathBuf::from("themes")),
-            ..builtin(base)
-        }
-    }
-
-    #[test]
-    fn single_variant_custom_theme_loads_as_a_family() {
-        let mut themes = vec![
-            builtin("dark"),
-            builtin("light"),
-            custom("ocean", "Ocean", "dark"),
-            custom("sand-light", "Sand Light", "light"),
-        ];
-        fill_missing_variants(&mut themes);
-
-        let derived: Vec<_> = themes[4..]
-            .iter()
-            .map(|t| (t.id.as_str(), t.name.as_str()))
-            .collect();
-        assert_eq!(
-            derived,
-            [("ocean-light", "Ocean Light"), ("sand-dark", "Sand Dark")]
-        );
-        // Colors come from the built-in side, everything else from the original file
-        assert!(themes[4].colors == builtin("light").colors && themes[4].radius_scale == 0.5);
-        assert!(themes[5].colors == builtin("dark").colors && !themes[5].is_builtin());
-
-        // A complete family gets nothing new
-        fill_missing_variants(&mut themes);
-        assert_eq!(themes.len(), 6);
-    }
-
-    #[test]
-    fn modes_resolve_for_a_custom_family() {
-        THEMES.with_borrow_mut(|themes| {
-            themes.push(Rc::new(custom("test-reef-dark", "Test Reef Dark", "dark")));
-            themes.push(Rc::new(custom(
-                "test-reef-light",
-                "Test Reef Light",
-                "light",
-            )));
-        });
-        let system = system_theme_id("test-reef-dark");
-        assert_eq!(system_aware(&system, true), "test-reef-dark");
-        assert_eq!(system_aware(&system, false), "test-reef-light");
-        assert_eq!(
-            counterpart("test-reef-light").as_deref(),
-            Some("test-reef-dark")
-        );
-        let family: Vec<_> = family_variants("test-reef-light")
-            .iter()
-            .map(|t| t.id.clone())
-            .collect();
-        assert_eq!(family, ["test-reef-dark", "test-reef-light"]);
-        assert!(
-            family_taken("Test Reef", &[])
-                && !family_taken("Test Reef", &["test-reef-dark", "test-reef-light"])
-        );
-    }
-
-    #[test]
-    fn theme_files_must_hold_one_dark_and_or_one_light_variant() {
-        let dark = serde_json::to_value(builtin("dark")).unwrap();
-        let light = serde_json::to_value(builtin("light")).unwrap();
-        let file = |value: serde_json::Value| serde_json::to_vec(&value).unwrap();
-
-        assert_eq!(parse_theme_file(&file(dark.clone())).unwrap().len(), 1);
-        assert_eq!(
-            parse_theme_file(&file(serde_json::json!([dark, light])))
-                .unwrap()
-                .len(),
-            2
-        );
-        assert!(parse_theme_file(b"not json").is_err());
-        assert!(parse_theme_file(b"{\"name\": \"Broken\"}").is_err());
-        assert!(parse_theme_file(b"[]").is_err());
-        assert!(parse_theme_file(&file(serde_json::json!([dark, dark]))).is_err());
-    }
+use super::*;
+fn builtin(id: &str) -> Theme {
+let json = AppAssets::get_bytes(&format!("themes/{id}.json")).unwrap();
+parse_theme(id, &json, None).unwrap()
+}
+fn custom(id: &str, name: &str, base: &str) -> Theme {
+Theme {
+id: id.into(),
+name: name.into(),
+radius_scale: 0.5,
+dir: Some(PathBuf::from("themes")),
+..builtin(base)
+}
+}
+#[test]
+fn single_variant_custom_theme_loads_as_a_family() {
+let mut themes = vec![
+builtin("dark"),
+builtin("light"),
+custom("ocean", "Ocean", "dark"),
+custom("sand-light", "Sand Light", "light"),
+];
+fill_missing_variants(&mut themes);
+let derived: Vec<_> = themes[4..]
+.iter()
+.map(|t| (t.id.as_str(), t.name.as_str()))
+.collect();
+assert_eq!(
+derived,
+[("ocean-light", "Ocean Light"), ("sand-dark", "Sand Dark")]
+);
+// Colors come from the built-in side, everything else from the original file
+assert!(themes[4].colors == builtin("light").colors && themes[4].radius_scale == 0.5);
+assert!(themes[5].colors == builtin("dark").colors && !themes[5].is_builtin());
+// A complete family gets nothing new
+fill_missing_variants(&mut themes);
+assert_eq!(themes.len(), 6);
+}
+#[test]
+fn modes_resolve_for_a_custom_family() {
+THEMES.with_borrow_mut(|themes| {
+themes.push(Rc::new(custom("test-reef-dark", "Test Reef Dark", "dark")));
+themes.push(Rc::new(custom(
+"test-reef-light",
+"Test Reef Light",
+"light",
+)));
+});
+let system = system_theme_id("test-reef-dark");
+assert_eq!(system_aware(&system, true), "test-reef-dark");
+assert_eq!(system_aware(&system, false), "test-reef-light");
+assert_eq!(
+counterpart("test-reef-light").as_deref(),
+Some("test-reef-dark")
+);
+let family: Vec<_> = family_variants("test-reef-light")
+.iter()
+.map(|t| t.id.clone())
+.collect();
+assert_eq!(family, ["test-reef-dark", "test-reef-light"]);
+assert!(
+family_taken("Test Reef", &[])
+&& !family_taken("Test Reef", &["test-reef-dark", "test-reef-light"])
+);
+}
+#[test]
+fn theme_files_must_hold_one_dark_and_or_one_light_variant() {
+let dark = serde_json::to_value(builtin("dark")).unwrap();
+let light = serde_json::to_value(builtin("light")).unwrap();
+let file = |value: serde_json::Value| serde_json::to_vec(&value).unwrap();
+assert_eq!(parse_theme_file(&file(dark.clone())).unwrap().len(), 1);
+assert_eq!(
+parse_theme_file(&file(serde_json::json!([dark, light])))
+.unwrap()
+.len(),
+2
+);
+assert!(parse_theme_file(b"not json").is_err());
+assert!(parse_theme_file(b"{"name": "Broken"}").is_err());
+assert!(parse_theme_file(b"[]").is_err());
+assert!(parse_theme_file(&file(serde_json::json!([dark, dark]))).is_err());
+}
 }
