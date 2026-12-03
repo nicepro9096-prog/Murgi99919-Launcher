@@ -6,6 +6,10 @@ use super::data::{AccountKind, MinecraftAccount};
 use super::error::AuthError;
 use crate::error::AuthResult;
 
+/// Offline profiles have no Microsoft session; this placeholder rides along as
+/// the session token so the game launches unauthenticated (offline mode)
+pub const OFFLINE_ACCESS_TOKEN: &str = "0";
+
 pub fn offline_uuid(username: &str) -> Uuid {
     let mut hasher = Md5::new();
     hasher.update(format!("OfflinePlayer:{username}").as_bytes());
@@ -44,7 +48,7 @@ pub fn offline_account(username: String) -> MinecraftAccount {
     MinecraftAccount {
         id: offline_uuid(&username),
         username,
-        access_token: String::new(),
+        access_token: OFFLINE_ACCESS_TOKEN.to_string(),
         refresh_token: String::new(),
         expires: Utc::now() + Duration::days(3650),
         kind: AccountKind::Offline,

@@ -389,18 +389,14 @@ impl AuthService {
         let account = match self.renew_token(id, false).await {
             Ok(account) => account,
             // A signed-out account still plays under its saved name and uuid
-            // with an empty token like an offline account singleplayer works
-            // and the UI keeps asking for a sign-in
+            // with a placeholder token singleplayer works and the UI keeps
+            // asking for a sign-in
             Err(AuthError::SessionExpired { username }) => {
                 tracing::info!(%username, "launching signed-out account without a token");
                 self.account_snapshot(id).await?
             }
             Err(err) => return Err(err),
         };
-
-        if account.is_offline() && !self.has_microsoft_account().await {
-            return Err(AuthError::OfflineRequiresMicrosoft);
-        }
 
         Ok(account)
     }
@@ -536,6 +532,8 @@ mod tests {
         let mut account = crate::offline::offline_account("MsaUser".to_string());
         account.kind = crate::data::AccountKind::Microsoft;
         account.signed_out = true;
+        // `mark_signed_out` clears the token mirror that state here
+        account.access_token = String::new();
         let id = account.id;
 
         let mut store = CredentialsStore::default();
