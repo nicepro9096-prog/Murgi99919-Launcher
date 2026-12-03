@@ -364,8 +364,8 @@ accent: Hex(Color::from_rgb(216, 20, 20)),
 }
 Some(theme)
 }
-fn load_themes() -> Vec {
-let mut themes: Vec = BUILTIN_THEMES
+fn load_themes() -> Vec<Theme> {
+let mut themes: Vec<Theme> = BUILTIN_THEMES
 .iter()
 .filter_map(|id| {
 let json = AppAssets::get_bytes(&format!("themes/{id}.json"))?;
@@ -379,7 +379,7 @@ return themes;
 let Ok(entries) = std::fs::read_dir(&dir) else {
 return themes;
 };
-let mut custom: Vec = entries
+let mut custom: Vec<Theme> = entries
 .flatten()
 .map(|entry| entry.path())
 .filter(|path| path.extension().is_some_and(|ext| ext == "json"))
@@ -401,7 +401,7 @@ None => themes.push(theme),
 fill_missing_variants(&mut themes);
 themes
 }
-fn fill_missing_variants(themes: &mut Vec) {
+fn fill_missing_variants(themes: &mut Vec<Theme>) {
 let mut index = 0;
 while index < themes.len() {
 let theme = &themes[index];
@@ -464,7 +464,7 @@ let pixel = format!("icons/pixel/{}", path.strip_prefix("icons/")?);
 let svg = AppAssets::get(&pixel)?;
 let view_box = std::str::from_utf8(&svg.data)
 .ok()?
-.split("viewBox="")
+.split("viewBox=\"")
 .nth(1)?;
 let cells = view_box.split_whitespace().nth(2)?.parse().ok()?;
 Some((pixel, cells))
@@ -499,7 +499,6 @@ radius * colors::active_theme().radius_scale
 pub fn rounded(radius: f32) -> CornerRadius {
 CornerRadius::new_all(rounded_px(radius))
 }
-pub fn load_fonts() -> Vec<(Cow<'static, str>, Bytes)> {
 pub fn load_fonts() -> Vec<(Cow<'static, str>, Bytes)> {
     const FONTS: [(&str, &str); 13] = [
         (DEFAULT_FONT, "fonts/Poppins/Poppins-Bold.ttf"),
