@@ -1,6 +1,6 @@
 [package]
 name = "oneclient_app"
-description = "Neowaazzz Client App"
+description = "Faluda Client App"
 version = { workspace = true }
 license = { workspace = true }
 edition = { workspace = true }
@@ -98,13 +98,13 @@ windows = { version = "=0.62.2", features = [
 winresource = "=0.1.31"
 
 [package.metadata.packager]
-product-name = "Neowaazzz Client"
-identifier = "com.neowaazzz.client"
+product-name = "Faluda Client"
+identifier = "com.faluda.client"
 category = "Game"
-publisher = "Neowaazzz"
-copyright = "© 2026 Neowaazzz"
+publisher = "Faluda"
+copyright = "© 2026 Faluda"
 homepage = "https://github.com"
-long-description = "Neowaazzz Client Minecraft Launcher"
+long-description = "Faluda Client Minecraft Launcher"
 formats = ["nsis", "app", "dmg", "deb", "appimage"]
 binaries = [{ path = "oneclient_app", main = true }]
 icons = [
@@ -134,7 +134,7 @@ application-folder-position = { x = 440, y = 190 }
 
 [package.metadata.packager.windows]
 digest-algorithm = "sha256"
-timestamp-url = "https://timestamp.digicert.com"
+timestamp-url = "https://digicert.com"
 
 [package.metadata.packager.nsis]
 preinstall-section = """
@@ -179,7 +179,7 @@ Section "-VCRedist"
   ${EndIf}
 
   ${If} $PassiveMode != 1
-    MessageBox MB_OK|MB_ICONEXCLAMATION "This build of Neowaazzz Client needs the Microsoft Visual C++ Redistributable (x64) 14.40 or newer. Install it from https://aka.ms/vs/17/release/vc_redist.x64.exe, then run this installer again."
+    MessageBox MB_OK|MB_ICONEXCLAMATION "This build of Faluda Client needs the Microsoft Visual C++ Redistributable (x64) 14.40 or newer. Install it from https://aka.ms, then run this installer again."
   ${EndIf}
 
   vcredist_done:
