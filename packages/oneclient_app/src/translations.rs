@@ -20,6 +20,7 @@ const RETRY_DELAY: Duration = Duration::from_secs(10 * 60);
 const NAMES: &[(&str, &str, &str)] = &[
     ("ar_SA", "العربية", "Arabic"),
     ("bg_BG", "Български", "Bulgarian"),
+    ("bn_BD", "বাংলা (Bangla)", "Bangla"),
     ("cs_CZ", "Čeština", "Czech"),
     ("da_DK", "Dansk", "Danish"),
     ("de_DE", "Deutsch", "German"),
@@ -58,6 +59,11 @@ const NAMES: &[(&str, &str, &str)] = &[
     ("zh_TW", "繁體中文", "Chinese (Traditional)"),
 ];
 
+/// Translations shipped inside the app itself. They show up in the language
+/// list with or without a community manifest and win over the cached copy,
+/// so the launcher is fully usable in them out of the box
+const BUNDLED: &[(&str, &str)] = &[("bn_BD", include_str!("../lang/bn.json"))];
+
 struct Manifest {
     timestamp: u64,
     files: BTreeMap<String, String>,
@@ -77,7 +83,13 @@ pub fn subscribe() -> watch::Receiver<u64> {
 }
 
 pub fn available() -> Vec<String> {
-    AVAILABLE.read().unwrap_or_else(|e| e.into_inner()).clone()
+    let mut codes = AVAILABLE.read().unwrap_or_else(|e| e.into_inner()).clone();
+    for (code, _) in BUNDLED {
+        if !codes.iter().any(|known| known.eq_ignore_ascii_case(code)) {
+            codes.push((*code).to_string());
+        }
+    }
+    codes
 }
 
 pub fn names(code: Option<&str>) -> (String, String) {
@@ -224,12 +236,22 @@ fn notify_changed() {
 
 fn install_cached(code: Option<&str>) {
     let table = code
-        .and_then(newest_cached)
-        .and_then(|path| std::fs::read(path).ok())
-        .and_then(|bytes| parse_translations(&bytes));
+        .and_then(bundled_table)
+        .or_else(|| {
+            code.and_then(newest_cached)
+                .and_then(|path| std::fs::read(path).ok())
+                .and_then(|bytes| parse_translations(&bytes))
+        });
     i18n::install(table);
     notify_changed();
     sync_discord_strings();
+}
+
+fn bundled_table(code: &str) -> Option<HashMap<String, String>> {
+    BUNDLED
+        .iter()
+        .find(|(bundled, _)| bundled.eq_ignore_ascii_case(code))
+        .and_then(|(_, json)| parse_translations(json.as_bytes()))
 }
 
 pub fn sync_discord_strings() {

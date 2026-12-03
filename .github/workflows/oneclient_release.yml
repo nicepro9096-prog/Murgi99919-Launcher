@@ -115,7 +115,7 @@ jobs:
             gh release create "$TAG" \
               --draft \
               --target "$SHA" \
-              --title "OneClient $VERSION" \
+              --title "Murgi Client $VERSION" \
               --notes-file notes.md
           fi
 
