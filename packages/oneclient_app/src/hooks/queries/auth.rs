@@ -268,6 +268,7 @@ impl MutationCapability for AddOfflineAccountMutation {
     async fn on_settled(&self, _keys: &Self::Keys, result: &Result<Self::Ok, Self::Err>) {
         if let Ok(account) = result {
             invalidate_auth_queries(Some(account.id)).await;
+            notify_account_added(account).await;
         }
     }
 }
