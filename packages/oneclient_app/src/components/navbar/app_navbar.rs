@@ -13,7 +13,7 @@ use crate::{
         use_notifications_snapshot,
     },
     i18n::t,
-    theme::{self, colors, rounded, text_size},
+    theme::{self, rounded, text_size},
     utils::default_cluster,
 };
 
@@ -23,6 +23,35 @@ const SIDEBAR_INTRO_MS: u64 = 460;
 const SIDEBAR_PADDING_PX: f32 = 12.;
 const NAV_ROW_HEIGHT_PX: f32 = 42.;
 const LOGO_BLOCK_HEIGHT_PX: f32 = 52.;
+
+/// Fixed dark-glass surface: #121216 at alpha 245 so the sidebar reads as a
+/// solid frosted charcoal panel regardless of the active theme
+fn sidebar_bg() -> Color {
+    Color::from_af32rgb(0.96, 18, 18, 22)
+}
+
+/// Subtle silver hairline on the sidebar's right edge
+fn sidebar_border() -> Color {
+    Color::from_af32rgb(0.3, 200, 205, 215)
+}
+
+/// Bright silver-white navigation text (#F2F4F8)
+fn silver() -> Color {
+    Color::from_af32rgb(1., 242, 244, 248)
+}
+
+fn silver_dim(alpha: f32) -> Color {
+    Color::from_af32rgb(alpha, 242, 244, 248)
+}
+
+/// Vibrant red active pill (#E61919)
+fn active_red() -> Color {
+    Color::from_af32rgb(1., 230, 25, 25)
+}
+
+fn hover_bg() -> Color {
+    Color::from_af32rgb(0.08, 242, 244, 248)
+}
 
 #[derive(PartialEq)]
 pub struct Sidebar;
@@ -51,16 +80,15 @@ impl Component for Sidebar {
             .width(Size::px(SIDEBAR_WIDTH_PX))
             .min_width(Size::px(SIDEBAR_WIDTH_PX))
             .height(Size::fill())
-            .background(colors::page())
+            // Above the home artwork's Relative layers so the art can never
+            // wash over the sidebar the way it did with the old top navbar's
+            // siblings
+            .layer(Layer::OverlayLevel(2))
+            .background(sidebar_bg())
             .border(
                 Border::new()
-                    .fill(colors::component_border())
-                    .width(BorderWidth {
-                        top: 0.,
-                        right: 1.,
-                        bottom: 0.,
-                        left: 0.,
-                    })
+                    .fill(sidebar_border())
+                    .width(1.)
                     .alignment(BorderAlignment::Inner),
             )
             .padding(Gaps::new(14., SIDEBAR_PADDING_PX, SIDEBAR_PADDING_PX, SIDEBAR_PADDING_PX))
@@ -76,7 +104,7 @@ impl Component for Sidebar {
                     .height(Size::px(LOGO_BLOCK_HEIGHT_PX))
                     .padding(Gaps::new_symmetric(0., 6.))
                     .margin(Gaps::new(0., 0., 10., 0.))
-                    .child(theme::wordmark(174., 27., colors::fg_primary())),
+                    .child(theme::wordmark(174., 27., silver())),
             )
             .child(SidebarNavLink {
                 active: on_home_art,
@@ -109,7 +137,7 @@ impl Component for Sidebar {
                 rect()
                     .width(Size::fill())
                     .height(Size::px(1.))
-                    .background(colors::component_border())
+                    .background(sidebar_border())
                     .margin(Gaps::new_symmetric(8., 0.)),
             )
             .child(SidebarBottom)
@@ -159,16 +187,10 @@ impl Component for SidebarNavLink {
         let at_home = matches!(use_route::<Route>(), Route::Home {});
         let nav_label = self.nav_label;
 
-        let color = if active || hovering() || focused().is_focused() {
-            colors::fg_primary()
-        } else {
-            colors::fg_secondary()
-        };
-
         let background = if active {
-            colors::ghost_overlay()
+            active_red()
         } else if hovering() || focused().is_focused() {
-            colors::ghost_overlay_hover()
+            hover_bg()
         } else {
             Color::TRANSPARENT
         };
@@ -178,7 +200,7 @@ impl Component for SidebarNavLink {
             .cross_align(Alignment::Center)
             .width(Size::fill())
             .height(Size::px(NAV_ROW_HEIGHT_PX))
-            .padding(Gaps::new(0., 12., 0., 18.))
+            .padding(Gaps::new(0., 12., 0., 16.))
             .corner_radius(rounded(10.))
             .background(background)
             .a11y_id(a11y_id)
@@ -215,16 +237,6 @@ impl Component for SidebarNavLink {
             .on_pointer_over(move |_| hovering.set(true))
             .on_pointer_out(move |_| hovering.set(false))
             .cursor(CursorIcon::Pointer)
-            .maybe(active, |el| {
-                el.child(
-                    rect()
-                        .width(Size::px(3.))
-                        .height(Size::px(20.))
-                        .position(Position::new_absolute().left(0.).top(11.))
-                        .corner_radius(rounded(2.))
-                        .background(colors::brand()),
-                )
-            })
             .child(
                 label()
                     .text(nav_label)
@@ -234,7 +246,7 @@ impl Component for SidebarNavLink {
                     } else {
                         FontWeight::NORMAL
                     })
-                    .color(color),
+                    .color(silver()),
             )
     }
 }
@@ -253,9 +265,22 @@ impl Component for SidebarBottom {
         let has_account = settled_or_loading(&current_account)
             .is_none_or(|account| account.is_some_and(|account| account.is_microsoft()));
 
-        let account_uuid = try_default_account(&current_account)
+        let account = try_default_account(&current_account);
+        let avatar_uuid = account
+            .as_ref()
             .map(|account| account.id.to_string())
             .unwrap_or_else(|| uuid::Uuid::nil().to_string());
+        let username = match account.as_ref() {
+            Some(account) => account.username.clone(),
+            None => t("oneclient.components.control_center.not_signed_in").to_string(),
+        };
+        let subtitle: &'static str = match account.as_ref() {
+            Some(account) if account.is_microsoft() => {
+                t("oneclient.components.control_center.microsoft_account")
+            }
+            Some(_) => t("oneclient.components.control_center.offline_account"),
+            None => t("oneclient.components.control_center.no_account"),
+        };
 
         let social_dispatch = dispatch.clone();
         let toggle_social = move |_| {
@@ -271,32 +296,25 @@ impl Component for SidebarBottom {
             notif_dispatch.toggle_notification_center();
         };
 
-        let control_center_dispatch = dispatch.clone();
-        let open_control_center = move |_| {
-            control_center_dispatch.toggle_control_center();
-        };
-
         rect()
             .vertical()
             .width(Size::fill())
             .spacing(6.)
+            .child(ProfileCard {
+                avatar_uuid,
+                username,
+                subtitle,
+            })
+            .child(SettingsRow)
             .child(
                 rect()
                     .horizontal()
                     .width(Size::fill())
                     .cross_align(Alignment::Center)
                     .spacing(6.)
-                    .child(
-                        super::navbar_button(None)
-                            .overflow(Overflow::None)
-                            .tooltip(t("oneclient.components.navbar.control_center"))
-                            .padding(0.0)
-                            .on_press(open_control_center)
-                            .child(avatar_with_gear(account_uuid)),
-                    )
                     .child(rect().expanded())
                     .maybe_child(chat_allowed.then(|| {
-                        super::navbar_button(None)
+                        super::navbar_button(Some(silver()))
                             .tooltip(t("oneclient.components.navbar.social"))
                             .enabled(has_account)
                             .child(social_icon(unread_chats))
@@ -304,7 +322,7 @@ impl Component for SidebarBottom {
                             .into_element()
                     }))
                     .child(
-                        super::navbar_button(None)
+                        super::navbar_button(Some(silver()))
                             .tooltip(t("oneclient.components.navbar.notifications"))
                             .child(notification_bell(unread))
                             .on_press(open_notifications),
@@ -315,38 +333,113 @@ impl Component for SidebarBottom {
                     .horizontal()
                     .width(Size::fill())
                     .main_align(Alignment::End)
-                    .child(super::window_controls_with(None, super::close_launcher)),
+                    .child(super::window_controls_with(
+                        Some(silver()),
+                        super::close_launcher,
+                    )),
             )
     }
 }
 
-fn avatar_with_gear(uuid: String) -> impl IntoElement {
-    rect()
-        .width(Size::px(28.))
-        .height(Size::px(28.))
-        .center()
-        .child(Avatar::new(uuid).width(Size::px(28.)).height(Size::px(28.)))
-        .child(
-            rect()
-                .position(Position::new_absolute().bottom(-7.).right(-7.))
-                .width(Size::px(16.))
-                .height(Size::px(16.))
-                .corner_radius(rounded(7.))
-                .background(colors::page_elevated())
-                .border(
-                    Border::new()
-                        .fill(colors::component_border())
-                        .width(1.)
-                        .alignment(BorderAlignment::Inner),
-                )
-                .layer(Layer::Relative(3))
-                .center()
-                .child(
-                    Icon::new(IconType::Settings02)
-                        .size(12.)
-                        .color(colors::fg_secondary()),
-                ),
-        )
+/// Account profile card: avatar, username and account kind; opens the control
+/// center with accounts, sign-in and quick settings
+#[derive(PartialEq)]
+struct ProfileCard {
+    avatar_uuid: String,
+    username: String,
+    subtitle: &'static str,
+}
+
+impl Component for ProfileCard {
+    fn render(&self) -> impl IntoElement {
+        let mut hovering = use_state(|| false);
+        let dispatch = use_dispatch();
+        let uuid = self.avatar_uuid.clone();
+
+        rect()
+            .horizontal()
+            .width(Size::fill())
+            .cross_align(Alignment::Center)
+            .spacing(10.)
+            .padding(Gaps::new_symmetric(8., 10.))
+            .corner_radius(rounded(12.))
+            .background(if hovering() {
+                hover_bg()
+            } else {
+                Color::TRANSPARENT
+            })
+            .cursor(CursorIcon::Pointer)
+            .on_press(move |_| dispatch.toggle_control_center())
+            .on_pointer_over(move |_| hovering.set(true))
+            .on_pointer_out(move |_| hovering.set(false))
+            .child(Avatar::new(uuid).width(Size::px(34.)).height(Size::px(34.)))
+            .child(
+                rect()
+                    .vertical()
+                    .width(Size::flex(1.))
+                    .spacing(1.)
+                    .child(
+                        label()
+                            .text(self.username.clone())
+                            .font_size(text_size(13.))
+                            .font_weight(FontWeight::MEDIUM)
+                            .max_lines(1)
+                            .color(silver()),
+                    )
+                    .child(
+                        label()
+                            .text(self.subtitle.to_string())
+                            .font_size(text_size(11.))
+                            .max_lines(1)
+                            .color(silver_dim(0.55)),
+                    ),
+            )
+            .child(
+                Icon::new(IconType::ChevronRight)
+                    .size(14.)
+                    .color(silver_dim(0.6)),
+            )
+    }
+}
+
+/// Settings gear row: jumps straight into the launcher settings shell
+#[derive(PartialEq)]
+struct SettingsRow;
+
+impl Component for SettingsRow {
+    fn render(&self) -> impl IntoElement {
+        let mut hovering = use_state(|| false);
+
+        rect()
+            .horizontal()
+            .width(Size::fill())
+            .cross_align(Alignment::Center)
+            .spacing(10.)
+            .padding(Gaps::new_symmetric(9., 12.))
+            .corner_radius(rounded(10.))
+            .background(if hovering() {
+                hover_bg()
+            } else {
+                Color::TRANSPARENT
+            })
+            .cursor(CursorIcon::Pointer)
+            .on_press(move |_| {
+                let _ = RouterContext::get().push(Route::SettingsLauncher {});
+            })
+            .on_pointer_over(move |_| hovering.set(true))
+            .on_pointer_out(move |_| hovering.set(false))
+            .child(
+                Icon::new(IconType::Settings02)
+                    .size(17.)
+                    .color(silver()),
+            )
+            .child(
+                label()
+                    .text(t("oneclient.components.control_center.settings"))
+                    .font_size(text_size(14.))
+                    .color(silver()),
+            )
+    }
 }
 
 fn social_icon(unread: bool) -> impl IntoElement {
@@ -360,7 +453,7 @@ fn social_icon(unread: bool) -> impl IntoElement {
                 .width(Size::px(8.))
                 .height(Size::px(8.))
                 .corner_radius(theme::rounded(4.))
-                .background(colors::brand())
+                .background(active_red())
                 .layer(Layer::Relative(3))
                 .into_element()
         }))
@@ -377,7 +470,7 @@ fn notification_bell(unread: usize) -> impl IntoElement {
                 .width(Size::px(16.))
                 .height(Size::px(16.))
                 .corner_radius(rounded(8.))
-                .background(colors::danger())
+                .background(Color::from_af32rgb(1., 230, 25, 25))
                 .layer(Layer::Relative(3))
                 .center()
                 .child(
@@ -389,7 +482,7 @@ fn notification_bell(unread: usize) -> impl IntoElement {
                         })
                         .font_size(text_size(10.))
                         .font_weight(FontWeight::SEMI_BOLD)
-                        .color(colors::fg_primary()),
+                        .color(silver()),
                 )
                 .into_element()
         }))
