@@ -10,7 +10,7 @@ const RECONNECT_BACKOFF: Duration = Duration::from_secs(60);
 
 const IDLE_POLL: Duration = Duration::from_secs(3600);
 
-const LARGE_IMAGE: &str = "onelauncher_logo_512";
+const LARGE_IMAGE: &str = "logo";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RpcStrings {
@@ -24,9 +24,9 @@ pub struct RpcStrings {
 impl Default for RpcStrings {
     fn default() -> Self {
         Self {
-            idle_details: "Idle".into(),
+            idle_details: "In Murgi Client Launcher".into(),
             playing_details: "Playing Minecraft".into(),
-            idle_state: "In the launcher".into(),
+            idle_state: "Idle".into(),
             website_button: "Website".into(),
         }
     }
@@ -198,11 +198,11 @@ impl Worker {
             .assets(
                 Assets::new()
                     .large_image(LARGE_IMAGE)
-                    .large_text("OneClient"),
+                    .large_text("Murgi Client"),
             )
             .buttons(vec![Button::new(
                 self.strings.website_button.as_str(),
-                "https://polyfrost.org/",
+                "https://github.com/nicepro9096-prog/Murgi99919-Launcher",
             )]);
 
         if let Err(err) = self.client.set_activity(activity) {

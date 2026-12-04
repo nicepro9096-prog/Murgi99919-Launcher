@@ -95,7 +95,7 @@
   "oneclient.components.control_center.switch": "বদল করুন",
   "oneclient.components.status_bar.mc_auth_down": "মাইনক্রাফট অথেনটিকেশন সার্ভারে পৌঁছানো যাচ্ছে না। সাইন ইন ব্যর্থ হতে পারে।",
   "oneclient.components.status_bar.no_internet": "ইন্টারনেট সংযোগ নেই।",
-  "oneclient.components.status_bar.polyfrost_down": "Polyfrost সার্ভিসে সমস্যার কথা জানানো হয়েছে।",
+  "oneclient.components.status_bar.polyfrost_down": "Murgi সার্ভিসে সমস্যার কথা জানানো হয়েছে।",
   "oneclient.components.status_bar.sign_in": "সাইন ইন",
   "oneclient.components.status_bar.signed_out": "আপনাকে %s থেকে সাইন আউট করা হয়েছে। খেলা চালু রাখতে আবার সাইন ইন করুন।",
   "oneclient.components.status_bar.signed_out_unknown": "আপনার অ্যাকাউন্ট থেকে সাইন আউট করা হয়েছে। খেলা চালু রাখতে আবার সাইন ইন করুন।",

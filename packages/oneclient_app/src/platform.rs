@@ -433,7 +433,7 @@ pub mod tray {
     #[cfg(target_os = "macos")]
     const HELP_URL: &str = "https://discord.gg/polyfrost";
     #[cfg(target_os = "macos")]
-    const REPORT_URL: &str = "https://github.com/Polyfrost/OneLauncher/issues/new/choose";
+    const REPORT_URL: &str = "https://github.com/nicepro9096-prog/Murgi99919-Launcher/issues/new/choose";
 
     #[cfg(target_os = "macos")]
     const ICON: &[u8] = include_bytes!("../icons/tray.png");
