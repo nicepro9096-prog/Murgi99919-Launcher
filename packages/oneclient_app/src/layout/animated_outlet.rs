@@ -6,7 +6,6 @@ use super::app_shell::{appshell_overlay, back_button, hides_overlay, navigate_ba
 use crate::Route;
 use crate::hooks::{use_overlay_claims, use_search_targets};
 use crate::keyboard_shortcuts::{AppShortcut, app_shortcut};
-use crate::theme;
 use crate::ui::entrance_motion_layer;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -274,7 +273,6 @@ impl Component for AnimatedAppOutlet {
             .vertical()
             .width(Size::fill())
             .height(Size::fill())
-            .margin(Gaps::new(theme::NAVBAR_HEIGHT_PX, 0., 0., 0.))
             .overflow(Overflow::Clip)
             .layer(Layer::Relative(3))
             .maybe_child(back)

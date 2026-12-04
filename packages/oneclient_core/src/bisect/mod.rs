@@ -2092,7 +2092,7 @@ fn report(session: &Session, status: &BisectStatus) -> String {
         BisectStage::Halted => "Stuck: both halves were unclear",
         BisectStage::Complete => "Complete",
     };
-    let _ = writeln!(out, "OneClient problem mod search report");
+    let _ = writeln!(out, "Murgi Client problem mod search report");
     let _ = writeln!(out, "===================================");
     let _ = writeln!(out, "Status: {stage}");
     let _ = writeln!(
