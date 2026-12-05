@@ -15,7 +15,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class MinecraftClientMixin {
     @ModifyVariable(method = "setScreen", at = @At("HEAD"), argsOnly = true)
     private Screen murgi$replaceTitle(Screen screen) {
-        return screen instanceof TitleScreen ? new MurgiMenu() : screen;
+        // Minecraft itself turns a null screen into a title screen when no
+        // world is loaded, so catch that path before PolyPlus can initialize it.
+        Minecraft client = (Minecraft) (Object) this;
+        return screen instanceof TitleScreen || (screen == null && client.level == null)
+                ? new MurgiMenu() : screen;
     }
 
     @Inject(method = "createTitle", at = @At("RETURN"), cancellable = true)
