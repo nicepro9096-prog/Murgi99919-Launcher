@@ -51,6 +51,14 @@ pub fn kill_process(pid: u32) -> bool {
         .unwrap_or_else(|| process.kill())
 }
 
+/// Kill a re-adopted process only when its recorded start time still matches.
+pub(crate) fn force_kill_process(pid: u32, started_at: Option<u64>) -> bool {
+    let Some(expected) = started_at else { return false };
+    let Some((sys, pid)) = probe(pid) else { return false };
+    let Some(process) = sys.process(pid) else { return false };
+    process.start_time() == expected && process.kill()
+}
+
 #[derive(Debug, Clone)]
 pub struct GameProcess {
     pub pid: Option<u32>,
@@ -94,7 +102,7 @@ impl Drop for SyncGuard<'_> {
 #[derive(Default)]
 pub struct GameProcessManager {
     inner: Mutex<HashMap<i64, GameProcess>>,
-    kills: Mutex<HashMap<i64, oneshot::Sender<()>>>,
+    kills: Mutex<HashMap<i64, oneshot::Sender<bool>>>,
     dirs: Mutex<HashMap<i64, PathBuf>>,
     syncs: Mutex<HashMap<i64, [PathBuf; 2]>>,
     natives: Mutex<HashMap<i64, PathBuf>>,
@@ -118,7 +126,7 @@ impl GameProcessManager {
         self.launching.try_lock().ok()
     }
 
-    pub fn register_kill(&self, cluster_id: i64, tx: oneshot::Sender<()>) {
+    pub fn register_kill(&self, cluster_id: i64, tx: oneshot::Sender<bool>) {
         self.kills
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -127,6 +135,14 @@ impl GameProcessManager {
 
     #[tracing::instrument(skip(self), level = "debug")]
     pub fn kill(&self, cluster_id: i64) -> bool {
+        self.request_stop(cluster_id, false)
+    }
+
+    pub fn force_kill(&self, cluster_id: i64) -> bool {
+        self.request_stop(cluster_id, true)
+    }
+
+    fn request_stop(&self, cluster_id: i64, force: bool) -> bool {
         match self
             .kills
             .lock()
@@ -135,7 +151,7 @@ impl GameProcessManager {
         {
             Some(tx) => {
                 tracing::debug!(cluster_id, "signalling kill to running game");
-                tx.send(()).is_ok()
+                tx.send(force).is_ok()
             }
             None => false,
         }
@@ -361,6 +377,20 @@ impl GameProcessManager {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stop_requests_preserve_graceful_and_forced_modes() {
+        let games = GameProcessManager::new();
+        let (tx, mut rx) = oneshot::channel();
+        games.register_kill(1, tx);
+        assert!(games.kill(1));
+        assert!(!rx.try_recv().unwrap());
+        let (tx, mut rx) = oneshot::channel();
+        games.register_kill(1, tx);
+        assert!(games.force_kill(1));
+        assert!(rx.try_recv().unwrap());
+        assert!(!games.force_kill(1));
+    }
 
     #[test]
     fn the_shared_dir_takes_one_game() {

@@ -1,4 +1,6 @@
+mod admin_hud;
 mod admin_panel;
+mod admin_state;
 mod account_switcher;
 mod active_cluster_panel;
 mod asset_image;
@@ -171,3 +173,7 @@ pub use version_card::VersionCard;
 pub use warning_card::{caution_card, warning_card, warning_list};
 
 pub(crate) use admin_panel::{AdminPanel, use_admin, use_mock_badge, use_provide_admin};
+
+pub(crate) use admin_state::{AdminData, ReleaseNote, update_admin, use_admin_data, use_provide_admin_data};
+
+pub(crate) use admin_hud::AdminMemoryHud;

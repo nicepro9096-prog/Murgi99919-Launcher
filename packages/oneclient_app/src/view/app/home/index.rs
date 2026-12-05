@@ -341,6 +341,7 @@ fn sync_pass(mut pass_all: State<bool>, pos: f32, vh: f32) {
 
 fn home_page(show: bool) -> Element {
     let welcome = crate::hooks::use_settings_snapshot().settings.custom_welcome.clone();
+    let admin = crate::components::use_admin_data().read().clone();
     rect()
         .vertical()
         .width(Size::fill())
@@ -359,6 +360,15 @@ fn home_page(show: bool) -> Element {
                     .corner_radius(theme::rounded(18.))
                     .background(Color::from_af32rgb(0.88, 18, 18, 22))
                     .border(crate::ui::border_all_color(1., Color::from_af32rgb(0.22, 242, 244, 248)))
+                    .maybe_child((!admin.announcement_title.trim().is_empty() || !admin.announcement_message.trim().is_empty()).then(|| {
+                        rect().vertical().width(Size::fill()).spacing(4.)
+                            .padding(Gaps::new_all(12.))
+                            .corner_radius(theme::rounded(10.))
+                            .background(Color::from_af32rgb(0.22, 230, 25, 25))
+                            .child(label().text(admin.announcement_title).font_weight(FontWeight::BOLD).color(Color::WHITE))
+                            .child(label().text(admin.announcement_message).width(Size::fill()).color(Color::WHITE))
+                            .into_element()
+                    }))
                     .maybe_child(welcome.filter(|text| !text.trim().is_empty()).map(|text| {
                         label().text(text).width(Size::fill()).max_lines(2)
                             .font_size(theme::text_size(14.))

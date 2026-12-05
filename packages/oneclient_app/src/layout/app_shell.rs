@@ -45,8 +45,10 @@ impl Component for AppShell {
         use_provide_active_cluster(ActiveClusterState(active_cluster));
         use_provide_lobby();
         use_provide_home_stack();
+        crate::components::use_provide_admin_data();
         let mut admin_open = use_provide_admin();
         let admin_claims = crate::hooks::use_overlay_claims();
+        let debug_hud = crate::components::use_admin_data().read().debug_hud;
 
         let browser_compat = use_state(|| BROWSER_COMPAT_DEFAULT);
         use_provide_browser_compat(BrowserCompatState(browser_compat));
@@ -122,6 +124,7 @@ impl Component for AppShell {
                     .child(AppHomeBackground)
                     .child(AnimatedRouter::<Route>::new(AnimatedAppOutlet)),
             )
+            .maybe_child(debug_hud.then(|| crate::components::AdminMemoryHud.into_element()))
             .child(AdminPanel { open: admin_open })
             .child(FileDropOverlay {
                 hovering: drop_hovering,
