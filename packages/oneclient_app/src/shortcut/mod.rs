@@ -81,7 +81,7 @@ pub fn launcher_exe() -> Result<PathBuf> {
         }
     }
 
-    let exe = std::env::current_exe().context("couldn't locate the OneClient executable")?;
+    let exe = std::env::current_exe().context("couldn't locate the Murgi Client executable")?;
     Ok(dunce::canonicalize(&exe).unwrap_or(exe))
 }
 

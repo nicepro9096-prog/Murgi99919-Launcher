@@ -452,6 +452,29 @@ impl Actions {
         }
     }
 
+    /// Local welcome text, deliberately stored with launcher settings only.
+    pub fn set_custom_welcome(&self, text: String) {
+        let text = text.trim().chars().take(160).collect::<String>();
+        if self.mutate_settings(|settings| {
+            settings.custom_welcome = (!text.is_empty()).then_some(text);
+        }).is_some() {
+            self.persist();
+        }
+    }
+
+    /// Reset visual settings only; accounts, game profiles and data stay intact.
+    pub fn reset_visual_settings(&self) {
+        if self.mutate_settings(|settings| {
+            let defaults = LauncherSettings::default();
+            settings.theme = defaults.theme;
+            settings.accent_color = defaults.accent_color;
+            settings.animations_enabled = defaults.animations_enabled;
+            settings.dynamic_background_enabled = defaults.dynamic_background_enabled;
+        }).is_some() {
+            self.persist();
+        }
+    }
+
     pub fn save_global_profile(&self, profile: GameSettingsProfile) {
         let actions = self.clone();
         spawn_global(async move {

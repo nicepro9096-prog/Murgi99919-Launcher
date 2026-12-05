@@ -340,6 +340,7 @@ fn sync_pass(mut pass_all: State<bool>, pos: f32, vh: f32) {
 }
 
 fn home_page(show: bool) -> Element {
+    let welcome = crate::hooks::use_settings_snapshot().settings.custom_welcome.clone();
     rect()
         .vertical()
         .width(Size::fill())
@@ -358,6 +359,11 @@ fn home_page(show: bool) -> Element {
                     .corner_radius(theme::rounded(18.))
                     .background(Color::from_af32rgb(0.88, 18, 18, 22))
                     .border(crate::ui::border_all_color(1., Color::from_af32rgb(0.22, 242, 244, 248)))
+                    .maybe_child(welcome.filter(|text| !text.trim().is_empty()).map(|text| {
+                        label().text(text).width(Size::fill()).max_lines(2)
+                            .font_size(theme::text_size(14.))
+                            .color(Color::WHITE).into_element()
+                    }))
                     .child(ActiveClusterPanel)
                     .child(LobbyHeroChip)
                     .child(RecentsRow),

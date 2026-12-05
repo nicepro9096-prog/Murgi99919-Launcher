@@ -10,8 +10,8 @@ use skia_safe::sampling_options::CubicResampler;
 use crate::Route;
 use crate::components::Button;
 use crate::components::{
-    ART_PREVIEW_EDGE, AppHeader, CodeBlock, CrashDialog, DynamicArt, FileDropOverlay, Icon,
-    IconType, OverlayPopup, accept_drop, copy_button, use_provide_home_stack, use_provide_lobby,
+    ART_PREVIEW_EDGE, AdminPanel, AppHeader, CodeBlock, CrashDialog, DynamicArt, FileDropOverlay, Icon,
+    IconType, OverlayPopup, accept_drop, copy_button, use_provide_admin, use_provide_home_stack, use_provide_lobby,
 };
 use crate::i18n::{t, tf};
 use crate::layout::AnimatedAppOutlet;
@@ -45,6 +45,8 @@ impl Component for AppShell {
         use_provide_active_cluster(ActiveClusterState(active_cluster));
         use_provide_lobby();
         use_provide_home_stack();
+        let mut admin_open = use_provide_admin();
+        let admin_claims = crate::hooks::use_overlay_claims();
 
         let browser_compat = use_state(|| BROWSER_COMPAT_DEFAULT);
         use_provide_browser_compat(BrowserCompatState(browser_compat));
@@ -97,6 +99,14 @@ impl Component for AppShell {
             .width(Size::fill())
             .height(Size::fill())
             .color(colors::fg_primary())
+            .on_global_key_down(move |event: Event<KeyboardEventData>| {
+                if crate::keyboard_shortcuts::admin_shortcut(event.code, event.modifiers)
+                    && !admin_claims.any() && !*admin_open.peek()
+                {
+                    event.prevent_default();
+                    admin_open.set(true);
+                }
+            })
             .on_global_file_hover(move |_| drop_hovering.set(true))
             .on_global_file_hover_cancelled(move |_| drop_hovering.set(false))
             .on_file_drop(move |e: Event<FileEventData>| {
@@ -112,6 +122,7 @@ impl Component for AppShell {
                     .child(AppHomeBackground)
                     .child(AnimatedRouter::<Route>::new(AnimatedAppOutlet)),
             )
+            .child(AdminPanel { open: admin_open })
             .child(FileDropOverlay {
                 hovering: drop_hovering,
                 pending: drop_pending,

@@ -5,7 +5,6 @@ use freya::prelude::*;
 use freya::router::*;
 
 use oneclient_cluster::logs::cluster_output_log;
-use oneclient_common::constants::DISCORD_URL;
 use oneclient_events::{CrashFix, CrashRemedy, GameCrash};
 
 use crate::Route;
@@ -44,7 +43,6 @@ const FIXES_SPACING: f32 = 10.;
 const HEADER_H: f32 = 26.;
 const SUBTITLE_H: f32 = 18.;
 const ACTIONS_H: f32 = 32.;
-const DISCORD_H: f32 = 68.;
 const KIND_LABEL_H: f32 = 14.;
 const SUGGESTIONS_LABEL_H: f32 = 14.;
 const LINK_ROW_H: f32 = 26.;
@@ -101,7 +99,6 @@ impl Component for CrashDialog {
                             .child(header(&crash))
                             .child(subtitle(&crash))
                             .child(body(&crash, confirm))
-                            .child(discord_card(confirm))
                             .child(actions(&crash, dispatch, log_path.clone(), upload_confirm)),
                     ),
             )
@@ -227,7 +224,7 @@ fn dialog_height(crash: &GameCrash) -> f32 {
     let body = blocks.iter().map(|block| block.height(crash)).sum::<f32>()
         + stacked(blocks.len(), BODY_SPACING);
 
-    DIALOG_PADDING * 2. + HEADER_H + SUBTITLE_H + body + DISCORD_H + ACTIONS_H + DIALOG_SPACING * 4.
+    DIALOG_PADDING * 2. + HEADER_H + SUBTITLE_H + body + ACTIONS_H + DIALOG_SPACING * 3.
 }
 
 fn stacked(count: usize, spacing: f32) -> f32 {
@@ -466,54 +463,6 @@ fn link_chip(url: String, mut confirm: State<Option<String>>) -> impl IntoElemen
         .on_press(move |_| confirm.set(Some(target.clone())))
         .child(Icon::new(IconType::LinkExternal01).size(12.))
         .text(host_of(&url))
-}
-
-fn discord_card(mut confirm: State<Option<String>>) -> impl IntoElement {
-    rect()
-        .horizontal()
-        .width(Size::fill())
-        .cross_align(Alignment::Center)
-        .spacing(12.)
-        .content(Content::Flex)
-        .padding(Gaps::new_all(14.))
-        .corner_radius(rounded(10.))
-        .background(colors::brand().with_a(46))
-        .border(crate::ui::border_all_color(1., colors::brand().with_a(120)))
-        .child(
-            Icon::new(IconType::MessageTextSquare01)
-                .size(22.)
-                .color(colors::brand()),
-        )
-        .child(
-            rect()
-                .vertical()
-                .width(Size::flex(1.0))
-                .spacing(2.)
-                .child(
-                    label()
-                        .text(t("oneclient.components.crash_dialog.discord.title"))
-                        .font_size(text_size(14.))
-                        .font_weight(FontWeight::SEMI_BOLD)
-                        .max_lines(1)
-                        .width(Size::fill())
-                        .color(colors::fg_primary()),
-                )
-                .child(
-                    label()
-                        .text(t("oneclient.components.crash_dialog.discord.body"))
-                        .font_size(text_size(12.))
-                        .max_lines(1)
-                        .width(Size::fill())
-                        .color(colors::fg_secondary()),
-                ),
-        )
-        .child(
-            Button::new()
-                .primary()
-                .on_press(move |_| confirm.set(Some(DISCORD_URL.to_string())))
-                .child(Icon::new(IconType::LinkExternal01).size(14.))
-                .text(t("oneclient.components.crash_dialog.discord.join")),
-        )
 }
 
 fn excerpt_box(crash: &GameCrash) -> Element {

@@ -1549,7 +1549,7 @@ fn unrestored_notice(unrestored: &[String]) -> (&'static str, String) {
             "Missing from the game",
             format!(
                 "{names} could not be downloaded again, so the game starts without it. \
-                Reinstall it in OneClient once you are back online."
+                Reinstall it in Murgi Client once you are back online."
             ),
         );
     }
@@ -1558,7 +1558,7 @@ fn unrestored_notice(unrestored: &[String]) -> (&'static str, String) {
         "Missing from the game",
         format!(
             "{names} could not be downloaded again, so the game starts without them. \
-            Reinstall them in OneClient once you are back online."
+            Reinstall them in Murgi Client once you are back online."
         ),
     )
 }
@@ -3015,7 +3015,7 @@ async fn ensure_links_note(dir: &Path) {
         format!(
             "PLEASE READ CAREFULLY!!!!\n\
             \n\
-            OneClient SPLITS your {noun} folder per version/cluster, so that you can have \
+            Murgi Client SPLITS your {noun} folder per version/cluster, so that you can have \
             separate {noun} in each.\n\
             \n\
             Add / remove {noun} IN THESE FOLDERS!!!\n\
@@ -3223,11 +3223,11 @@ async fn ensure_note(dir: &Path, content_type: ContentType) {
         format!(
             "It's empty here, but nothing is broken!\n\
         \n\
-        OneClient keeps your {noun} safe somewhere else (specifically in the global launcher cache)\
+        Murgi Client keeps your {noun} safe somewhere else (specifically in the global launcher cache)\
 		and only puts them here while you play. When you close the game, it tidies them away again.\n\
         \n\
         Want to add {noun}? The best way is to do it right inside OneClient. Or you can drop \
-        files in this folder, and OneClient will pick them up the next time you play.\n"
+        files in this folder, and Murgi Client will pick them up the next time you play.\n"
         )
     })
     .await
