@@ -432,10 +432,12 @@ async fn start(
         }
     }
 
-    // The upstream PolyPlus JAR is not ours to rewrite. Only translatable
-    // labels are covered by our version-specific resource pack.
-    let mut brand_pack = false;
-    if cluster.mc_loader == GameLoader::Fabric && mc_version == "1.21.11" {
+    // All grouped 1.21.11 Fabric profiles get the compatible language pack,
+    // even when PolyPlus is not installed. Preserve the existing behavior for
+    // isolated profiles that explicitly use the managed PolyPlus mod.
+    let compatible_pack = cluster.mc_loader == GameLoader::Fabric && mc_version == "1.21.11";
+    let mut brand_pack = compatible_pack && !cluster.is_isolated();
+    if compatible_pack && !brand_pack {
         for jar in cluster_mods(&state.services, cluster_id).await {
             if jar.enabled && jar_mod_id(&state.services, &jar.hash).await
                 .is_some_and(|id| id.id == "polyplus")

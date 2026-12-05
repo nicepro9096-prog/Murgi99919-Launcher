@@ -16,8 +16,8 @@ not a catalog of independently built MurgiPlus or Murgidium releases.
 
 ## Limited override included here
 
-For Minecraft 1.21.11 Fabric, when an enabled managed `polyplus` mod is
-present, the launcher installs `MurgiClient-BrandOverride.zip` and selects it
+For grouped Minecraft 1.21.11 Fabric profiles (and isolated profiles with an
+enabled managed `polyplus` mod), the launcher installs `MurgiClient-BrandOverride.zip` and selects it
 at the end of the resource-pack list. It covers only the English resource
 translation keys in `assets/polyplus/lang/en_us.json`. It never overwrites a
 conflicting file, preserves unrelated options and other pack ordering, and
@@ -36,10 +36,9 @@ that the main-menu wordmark, colors and `OneClientWindowTitle` are code, not
 Minecraft resource-pack lookups. A resource pack cannot replace those, Fabric
 mod metadata, or Kotlin/Java class literals. FancyMenu configuration also
 cannot take over those screens unless FancyMenu is installed and integrated;
-this launcher does not install or configure it. Consequently this change does
-**not** claim to replace the splash, menu, watermark, accent, window title,
-mod display metadata or Polydium UI. Nor does it provide a custom-mod release
-feed or Admin Panel management.
+this launcher does not install or configure it. The resource pack alone cannot replace the splash, menu, watermark, accent,
+window title, mod display metadata or Polydium UI. Nor does it provide a
+custom-mod release feed or Admin Panel management.
 
 Finishing the requested rebrand requires maintained, tested versions of the
 mod sources (or an explicitly compatible client-side addon that replaces the
@@ -54,9 +53,9 @@ of them. Upstream sources are separate projects and may change after this audit.
 
 `mods/murgi-client-core` adds a client-side Fabric mod for Minecraft 1.21.11.
 It embeds a window-title override, a vanilla loading-overlay replacement, a
-vanilla title-screen header and a toggleable FPS HUD. It also contains a
+custom title menu and a toggleable FPS HUD. The menu intercepts the vanilla
+title screen before PolyPlus can initialize its replacement. It also contains a
 best-effort optional hook for the inspected PolyPlus startup implementation.
-It does not change upstream JAR metadata or guarantee replacement of
-PolyPlus's Compose menu, strings, icons, watermark, accent colors, or startup
-for other versions. Those need version-specific compatibility and runtime
-verification. See the mod README for its build and HUD controls.
+It does not change upstream JAR metadata; runtime compatibility with PolyPlus
+and all menu actions still needs testing. Other versions need separately built
+and tested compatibility variants; 1.8.9 uses Ornithe rather than Fabric. See the mod README for its build and HUD controls.

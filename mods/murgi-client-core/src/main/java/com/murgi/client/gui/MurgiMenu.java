@@ -1,6 +1,7 @@
 package com.murgi.client.gui;
 
 import java.lang.reflect.Constructor;
+import com.murgi.client.MurgiClientCore;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -67,7 +68,7 @@ public final class MurgiMenu extends Screen {
         graphics.fill(cx - 5, y - 41, cx - 2, y - 35, 0xFFE61919);
         graphics.fill(cx + 2, y - 41, cx + 5, y - 35, 0xFFE61919);
         graphics.drawCenteredString(font, "MURGI CLIENT", cx, y - 20, 0xFFF2F4F8);
-        graphics.drawString(font, "Fabric | Minecraft " + Minecraft.getInstance().getLaunchedVersion(), 8, height - 14, 0xFFAAAAAF, false);
+        graphics.drawString(font, "Fabric | " + MurgiClientCore.WINDOW_TITLE, 8, height - 14, 0xFFAAAAAF, false);
     }
 
     private static final class RedButton extends Button {
