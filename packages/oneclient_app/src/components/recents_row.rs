@@ -16,7 +16,6 @@ use crate::components::{
 use crate::hooks::{settled_or_loading, use_active_cluster_id, use_clusters};
 use crate::motion::use_animations_enabled;
 use crate::routes::Route;
-use crate::theme;
 use crate::theme::{colors, rounded, text_size};
 use crate::ui::{border_all, border_all_color};
 use crate::utils::sort_clusters_for_home;
@@ -54,8 +53,8 @@ impl Component for RecentsRow {
 
         let sorted: Vec<Cluster> = sort_clusters_for_home(clusters);
 
-        let slots =
-            recent_card_slots_for_width(root_size.read().width - theme::HOME_PADDING_PX * 2.);
+        // Home uses 32px outer and 16px dock padding on each side.
+        let slots = recent_card_slots_for_width(root_size.read().width - 96.);
 
         // Budget off cluster count not slot count an offset-only change makes the layout
         // engine reuse a card's cached area freezing survivors at pre-resize widths

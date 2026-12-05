@@ -659,7 +659,7 @@ fn play_button(
 ) -> impl IntoElement {
     let (label, enabled) = state;
     Button::new()
-        .primary()
+        .murgi_red()
         .width(width)
         .enabled(enabled)
         .on_press(move |_| {
@@ -702,8 +702,8 @@ impl Component for LaunchBar {
             .padding(Gaps::new_symmetric(0., 18.))
             .spacing(12.)
             .corner_radius(rounded(16.))
-            .background(colors::page_elevated())
-            .border(border_all_color(1., colors::component_border()))
+            .background(Color::from_af32rgb(0.88, 18, 18, 22))
+            .border(border_all_color(1., Color::from_af32rgb(0.22, 242, 244, 248)))
             .margin(Gaps::new(12., 0., 0., 0.))
             .child(
                 rect()
@@ -713,15 +713,21 @@ impl Component for LaunchBar {
                     .child(
                         label()
                             .text(self.title.clone())
+                            .width(Size::fill())
+                            .max_lines(1)
+                            .text_overflow(TextOverflow::Ellipsis)
                             .font_size(text_size(16.))
                             .font_weight(FontWeight::SEMI_BOLD)
-                            .color(colors::fg_strong()),
+                            .color(Color::WHITE),
                     )
                     .child(
                         label()
                             .text(self.subtitle.clone())
+                            .width(Size::fill())
+                            .max_lines(1)
+                            .text_overflow(TextOverflow::Ellipsis)
                             .font_size(text_size(12.))
-                            .color(colors::fg_secondary()),
+                            .color(Color::from_af32rgb(0.75, 242, 244, 248)),
                     ),
             )
             .child(

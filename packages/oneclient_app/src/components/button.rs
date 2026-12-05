@@ -13,6 +13,8 @@ use crate::{
 pub enum ButtonVariant {
     #[default]
     Primary,
+    MurgiRed,
+    MurgiClose,
     Secondary,
     Danger,
     Ghost,
@@ -132,6 +134,14 @@ impl Button {
 
     pub fn primary(self) -> Self {
         self.variant(ButtonVariant::Primary)
+    }
+
+    pub fn murgi_red(self) -> Self {
+        self.variant(ButtonVariant::MurgiRed)
+    }
+
+    pub fn murgi_close(self) -> Self {
+        self.variant(ButtonVariant::MurgiClose)
     }
 
     pub fn secondary(self) -> Self {
@@ -387,6 +397,30 @@ fn variant_colors(variant: ButtonVariant) -> ButtonColors {
             disabled_background: colors::brand_disabled(),
             foreground: colors::on_brand(),
             disabled_foreground: colors::on_brand_disabled(),
+            border: None,
+            hover_border: None,
+            pressed_border: None,
+            focus_border: None,
+        },
+        ButtonVariant::MurgiRed => ButtonColors {
+            background: Color::from_af32rgb(1., 230, 25, 25),
+            hover_background: Color::from_af32rgb(1., 245, 45, 45),
+            pressed_background: Color::from_af32rgb(1., 190, 20, 20),
+            disabled_background: Color::from_af32rgb(1., 90, 46, 46),
+            foreground: Color::WHITE,
+            disabled_foreground: Color::from_af32rgb(0.6, 255, 255, 255),
+            border: None,
+            hover_border: None,
+            pressed_border: None,
+            focus_border: None,
+        },
+        ButtonVariant::MurgiClose => ButtonColors {
+            background: Color::TRANSPARENT,
+            hover_background: Color::from_af32rgb(1., 230, 25, 25),
+            pressed_background: Color::from_af32rgb(1., 190, 20, 20),
+            disabled_background: Color::TRANSPARENT,
+            foreground: Color::from_af32rgb(1., 242, 244, 248),
+            disabled_foreground: Color::from_af32rgb(0.6, 242, 244, 248),
             border: None,
             hover_border: None,
             pressed_border: None,
