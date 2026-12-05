@@ -563,6 +563,23 @@ async fn start(
             .send();
     }
 
+    // Honor explicit fabric.modsFolder overrides rather than writing to an
+    // unknown user-selected directory. Otherwise install into the actual mods
+    // directory chosen above, after content materialization and pre-launch hooks.
+    let custom_mods_folder = custom_args.contains("fabric.modsFolder")
+        || extra_jvm_arg.is_some_and(|arg| arg.contains("fabric.modsFolder"));
+    if custom_mods_folder {
+        tracing::warn!(cluster_id, "custom fabric.modsFolder: skipping automatic Murgi Client Core installation");
+    } else {
+        let active_mods = if mods_in_cluster { mods_dir.clone() } else { cwd.join("mods") };
+        let target = cluster.mc_loader == GameLoader::Fabric && mc_version == "1.21.11";
+        let enabled = target && crate::game::fabric::supports_murgi_core(loader_version_id);
+        if target && !enabled {
+            tracing::warn!(cluster_id, "Fabric Loader 0.17.3 or newer is required for Murgi Client Core");
+        }
+        crate::game::murgi_core_mod::sync(&active_mods, enabled).await?;
+    }
+
     tracing::info!(
         cluster_id,
         java = %java.absolute_path,

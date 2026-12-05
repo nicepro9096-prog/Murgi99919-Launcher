@@ -1,0 +1,30 @@
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+}
+
+version = '1.0.1'
+group = 'com.murgi'
+base { archivesName = 'murgi-client-core' }
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    // Supply the API even for otherwise bare Fabric profiles; Fabric Loader
+    // resolves its nested mod against any already-installed API version.
+    include "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+}
+
+tasks.withType(JavaCompile).configureEach { options.release = 21 }
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(21) }
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+jar {
+    from(rootProject.file('../../LICENSE')) { rename { 'LICENSE-Murgi-Client-Core' } }
+}
+
+tasks.named('remapJar') { archiveFileName = 'murgi-client-core.jar' }

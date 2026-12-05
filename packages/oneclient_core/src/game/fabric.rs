@@ -21,6 +21,10 @@ fn parse_version(raw: &str) -> Option<Version> {
     Some(Version(major, minor, patch))
 }
 
+pub(super) fn supports_murgi_core(loader_version: Option<&str>) -> bool {
+    parse_version(loader_version.unwrap_or_default()).is_some_and(|v| v >= Version(0, 17, 3))
+}
+
 #[must_use]
 pub fn uses_cluster_mods_folder(
     loader: GameLoader,
@@ -106,6 +110,14 @@ pub async fn drop_stale_remapped_jars<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn core_requires_supported_fabric_loader() {
+        assert!(!supports_murgi_core(None));
+        assert!(!supports_murgi_core(Some("0.17.2")));
+        assert!(supports_murgi_core(Some("0.17.3")));
+        assert!(supports_murgi_core(Some("0.19.0+build.1")));
+    }
 
     #[tokio::test]
     async fn a_changed_intermediary_drops_the_remapped_game_jar() {
