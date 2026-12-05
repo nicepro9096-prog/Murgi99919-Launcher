@@ -105,6 +105,6 @@ mod tests {
         let original = b"key_key.attack:key.mouse.left\nrenderDistance:20\n";
         tokio::fs::write(&path, original).await.unwrap();
         install_first_run_options(dir.path(), "1.21.11").await.unwrap();
-        assert_eq!(tokio::fs::read(path).await.unwrap(), original);
+        assert_eq!(tokio::fs::read(path).await.unwrap().as_slice(), original);
     }
 }
