@@ -154,7 +154,10 @@ impl Component for AdminContent {
                 })))
             .child(Button::new().secondary()
                 .text(if *mock_badge.read() { "Hide TEST badge" } else { "Show TEST badge" })
-                .on_press(move |_| mock_badge.set(!*mock_badge.peek())))
+                .on_press(move |_| {
+                    let next = !*mock_badge.peek();
+                    mock_badge.set(next);
+                }))
             .child(note("The TEST badge is visual only and does not change account authentication."))
             .append_children(account_error.map(note))
             .child(heading("JVM & memory"))
