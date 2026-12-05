@@ -1,10 +1,5 @@
-use crate::{LauncherError, LauncherResult};
-use oneclient_common::paths;
+use crate::LauncherResult;
 use oneclient_net::RequestClient;
-use oneclient_net::{EtagPolicy, fetch_cached};
-
-const CHANGELOG_URL: &str =
-    "https://github.com/Polyfrost/OneLauncher/releases/latest/download/changelog.json";
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
 pub struct ChangelogEntry {
@@ -12,15 +7,30 @@ pub struct ChangelogEntry {
     pub body: String,
 }
 
-#[tracing::instrument(level = "debug", skip(net))]
-pub async fn fetch_changelog(net: &RequestClient) -> LauncherResult<Vec<ChangelogEntry>> {
-    let cache_path = paths::caches_dir()?.join("changelog.json");
+/// Release notes are bundled with Murgi Client, not fetched from the upstream launcher.
+pub async fn fetch_changelog(_net: &RequestClient) -> LauncherResult<Vec<ChangelogEntry>> {
+    Ok(local_changelog())
+}
 
-    let fetched = fetch_cached(net, CHANGELOG_URL, &cache_path, EtagPolicy::CommitNow)
-        .await?
-        .ok_or_else(|| LauncherError::InvalidSettingsProfile {
-            reason: "changelog is unavailable and not cached".to_string(),
-        })?;
+fn local_changelog() -> Vec<ChangelogEntry> {
+    vec![
+        ChangelogEntry {
+            version: "1.0.1".into(),
+            body: "Custom Murgi Client top-header & glassmorphic dock UI redesign, fullscreen window fixes, secret admin tools, and performance optimizations.".into(),
+        },
+        ChangelogEntry {
+            version: "1.0.0".into(),
+            body: "Initial release of Murgi Client.".into(),
+        },
+    ]
+}
 
-    Ok(fetched.json()?)
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn only_murgi_release_notes_are_bundled() {
+        let entries = super::local_changelog();
+        assert_eq!(entries.iter().map(|entry| entry.version.as_str()).collect::<Vec<_>>(), ["1.0.1", "1.0.0"]);
+        assert!(entries.iter().all(|entry| !entry.body.contains("OneClient")));
+    }
 }

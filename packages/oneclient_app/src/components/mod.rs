@@ -1,3 +1,4 @@
+mod admin_panel;
 mod account_switcher;
 mod active_cluster_panel;
 mod asset_image;
@@ -168,3 +169,5 @@ pub use update_prompt::UpdatePromptOverlay;
 pub use version_art_gallery::{GALLERY_COVER_EDGE, VersionArtGallery};
 pub use version_card::VersionCard;
 pub use warning_card::{caution_card, warning_card, warning_list};
+
+pub(crate) use admin_panel::{AdminPanel, use_admin, use_mock_badge, use_provide_admin};
