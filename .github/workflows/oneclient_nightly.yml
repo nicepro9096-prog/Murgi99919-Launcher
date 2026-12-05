@@ -158,6 +158,7 @@ jobs:
         env:
           MURGI_CORE_JAR: ${{ github.workspace }}/mods/murgi-client-core/build/libs/murgi-client-core.jar
           MURGI_CORE_REQUIRED: '1'
+          CARGO_TERM_COLOR: never
         run: |
           if [ "${{ matrix.platform }}" = windows-11-arm ]; then
             subst T: "$(cygpath -w "$GITHUB_WORKSPACE")"
@@ -168,7 +169,7 @@ jobs:
           set -o pipefail
           if ! cargo "${args[@]}" 2>&1 | tee "$RUNNER_TEMP/murgi-cargo.log"; then
             log="$(tail -n 65 "$RUNNER_TEMP/murgi-cargo.log")"
-            log="${log//'%'/'%25'}"; log="${log//$'\r'/'%0D'}"; log="${log//$'\n'/'%0A'}"
+            log="${log//%/%25}"; log="${log//$'\r'/%0D}"; log="${log//$'\n'/%0A}"
             echo "::error::Cargo build failed:%0A$log"
             exit 1
           fi

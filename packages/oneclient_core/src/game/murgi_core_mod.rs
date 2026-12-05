@@ -8,7 +8,10 @@ const MARKER: &str = ".murgi-client-core.sha256";
 const EMBEDDED: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/murgi-client-core.jar"));
 
 fn digest(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    Sha256::digest(bytes).iter().flat_map(|byte| {
+        [HEX[(byte >> 4) as usize] as char, HEX[(byte & 15) as usize] as char]
+    }).collect()
 }
 
 /// A marker only claims the exact regular file written by the launcher.
@@ -82,6 +85,11 @@ async fn sync_with(mods_dir: &Path, enabled: bool, embedded: &[u8]) -> crate::La
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn digest_is_sha256_hex() {
+        assert_eq!(digest(b"abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    }
 
     #[tokio::test]
     async fn installs_updates_and_only_removes_owned_files() {
