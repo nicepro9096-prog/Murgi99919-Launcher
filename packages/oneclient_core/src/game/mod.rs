@@ -1,4 +1,5 @@
 mod analytics;
+mod brand_override;
 mod error;
 pub mod fabric;
 mod folder_packs;
