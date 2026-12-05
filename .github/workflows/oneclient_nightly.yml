@@ -40,7 +40,13 @@ jobs:
           java-version: '21'
       - name: Build Fabric mod
         working-directory: mods/murgi-client-core
-        run: ./gradlew build --no-daemon
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! ./gradlew build --no-daemon 2>&1 | tee "$RUNNER_TEMP/murgi-gradle.log"; then
+            python3 -c 'import os,pathlib; p=pathlib.Path(os.environ["RUNNER_TEMP"])/"murgi-gradle.log"; s="\n".join(p.read_text(errors="replace").splitlines()[-45:]); print("::error::Fabric build failed:%0A"+s.replace("%","%25").replace("\r","%0D").replace("\n","%0A"))'
+            exit 1
+          fi
       - name: Verify remapped mod artifact
         run: python3 mods/murgi-client-core/verify_jar.py mods/murgi-client-core/build/libs/murgi-client-core.jar
       - name: Upload mod for launcher builds
