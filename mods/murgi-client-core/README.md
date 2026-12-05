@@ -9,6 +9,6 @@ the preference is saved in `config/murgiclient.properties`.
 The splash and title-screen hooks target vanilla Minecraft. An optional
 compatibility hook asks supported PolyPlus versions to leave the vanilla
 startup overlay enabled instead of using their own. Other mods can still
-replace the splash. PolyPlus's Compose-based menus bypass the vanilla title
-screen and draw hooks, so their text, logos and colors are not fully rebranded
-by this mod. Compatibility must be tested against each installed mod version.
+replace the splash. The title screen is replaced before initialization, preventing PolyPlus from
+opening its Compose menu. The Mods button opens Mod Menu when installed and
+otherwise shows a paginated read-only list of loaded mods. Compatibility must be tested against each installed mod version.

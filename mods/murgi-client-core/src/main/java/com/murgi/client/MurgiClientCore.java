@@ -20,7 +20,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public final class MurgiClientCore implements ClientModInitializer {
-    public static final String WINDOW_TITLE = "Murgi Client - Minecraft 1.21.11";
+    public static final String WINDOW_TITLE = "Murgi Client - Minecraft " + FabricLoader.getInstance()
+            .getModContainer("minecraft").map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse("unknown");
     private static final Logger LOGGER = LoggerFactory.getLogger("murgiclient");
     private static final Path SETTINGS = FabricLoader.getInstance().getConfigDir().resolve("murgiclient.properties");
     private static boolean hudEnabled = true;
