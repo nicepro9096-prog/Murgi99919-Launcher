@@ -76,7 +76,7 @@ public final class MurgiMenu extends Screen {
             super(x, y, 200, 20, text, action, DEFAULT_NARRATION);
         }
         @Override
-        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        protected void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
             int color = !active ? 0xFF55555C : isHoveredOrFocused() ? 0xFFFF3535 : 0xFFE61919;
             graphics.fill(getX(), getY(), getRight(), getBottom(), color);
             graphics.drawCenteredString(Minecraft.getInstance().font, getMessage(), getX() + getWidth() / 2, getY() + 6, 0xFFFFFFFF);
