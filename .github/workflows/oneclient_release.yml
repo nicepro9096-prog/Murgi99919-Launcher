@@ -429,6 +429,10 @@ jobs:
             }
           }
 
+      - name: (Windows) Stage signed branded executable
+        shell: bash
+        run: python distribution/windows/stage-windows.py "${{ matrix.out_dir }}"
+
       - name: Install cargo-packager
         uses: ./.github/actions/install-cargo-tool
         with:
@@ -462,17 +466,26 @@ jobs:
           Write-Host '--- installed layout ---'
           Get-ChildItem -Recurse $dest | ForEach-Object { Write-Host $_.FullName }
 
-          if (-not (Test-Path "$dest\oneclient_app.exe")) {
-            Write-Error "oneclient_app.exe is not at the root of $dest"
+          if (-not (Test-Path "$dest\Murgi-Client.exe")) {
+            Write-Error "Murgi-Client.exe is not at the root of $dest"
             exit 1
           }
           foreach ($dll in @(Get-ChildItem 'target/crt/*.dll')) {
             if (-not (Test-Path (Join-Path $dest $dll.Name))) {
-              Write-Error "$($dll.Name) did not land beside oneclient_app.exe - cargo-packager put resources elsewhere, so app-local CRT loading will not work"
+              Write-Error "$($dll.Name) did not land beside Murgi-Client.exe - cargo-packager put resources elsewhere, so app-local CRT loading will not work"
               exit 1
             }
           }
-          Write-Host "OK: $($(Get-ChildItem 'target/crt/*.dll').Count) CRT DLLs sit beside oneclient_app.exe"
+          Write-Host "OK: $($(Get-ChildItem 'target/crt/*.dll').Count) CRT DLLs sit beside Murgi-Client.exe"
+          $shell = New-Object -ComObject WScript.Shell
+          foreach ($dir in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))) {
+            $link = Join-Path $dir 'Murgi Client.lnk'
+            if (-not (Test-Path $link)) { throw "Missing shortcut: $link" }
+            $shortcut = $shell.CreateShortcut($link)
+            if ($shortcut.TargetPath -ne "$dest\Murgi-Client.exe") { throw "Wrong shortcut target: $($shortcut.TargetPath)" }
+            if ($shortcut.WorkingDirectory -ne $dest) { throw "Wrong shortcut working directory: $($shortcut.WorkingDirectory)" }
+            if ($shortcut.IconLocation -notlike "$dest\Murgi-Client.exe,0") { throw "Wrong shortcut icon: $($shortcut.IconLocation)" }
+          }
 
       - name: (Windows) Upload unsigned installer artifact
         id: win_upload_unsigned
@@ -520,6 +533,22 @@ jobs:
           ARCH: ${{ matrix.arch }}
           VERSION: ${{ needs.prepare.outputs.version }}
         run: bash .github/scripts/upload-release-assets.sh
+
+      - name: (Windows) Publish portable zip and friendly installer
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p friendly-windows
+          zip="friendly-windows/Murgi-Client-windows-${{ matrix.arch }}.zip"
+          python distribution/windows/make-portable.py "${{ matrix.out_dir }}/Murgi-Client.exe" target/crt "$zip"
+          if [ "${{ matrix.arch }}" = x86_64 ]; then setup="friendly-windows/Murgi-Client-Setup.exe"; else setup="friendly-windows/Murgi-Client-Setup-windows-${{ matrix.arch }}.exe"; fi
+          cp "${{ steps.win_installer.outputs.path }}" "$setup"
+          raw="friendly-windows/Murgi-Client-windows-${{ matrix.arch }}.exe"
+          cp "${{ matrix.out_dir }}/Murgi-Client.exe" "$raw"
+          gh release upload "$TAG" "$zip" "$setup" "$raw" --clobber
 
       - name: Upload manifest fragment
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

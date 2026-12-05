@@ -9,7 +9,7 @@ fn main() {
         res.set("ProductName", "Murgi Client");
         res.set("FileDescription", "Murgi Client");
         res.set("LegalCopyright", "© 2026 Murgi");
-        res.set("OriginalFilename", "oneclient_app.exe");
+        res.set("OriginalFilename", "Murgi-Client.exe");
         res.set("InternalName", "oneclient_app");
         res.set("FileVersion", version);
         res.set("ProductVersion", version);

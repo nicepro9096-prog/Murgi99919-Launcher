@@ -246,6 +246,9 @@ fn main() {
         tracing::warn!("no single-instance endpoint, a second launcher can start: {reason}");
     }
 
+    #[cfg(target_os = "windows")]
+    oneclient_app::shortcut::spawn_first_launch_shortcuts();
+
     match oneclient_app::shortcut::launcher_exe()
         .and_then(|exe| oneclient_app::protocol::register(&exe))
     {

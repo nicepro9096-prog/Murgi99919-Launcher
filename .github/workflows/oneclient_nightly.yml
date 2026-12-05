@@ -177,6 +177,14 @@ jobs:
             }
           }
 
+      - name: (Windows) Stage branded executable
+        if: matrix.os_key == 'windows'
+        shell: bash
+        run: |
+          out="target/release"
+          if [ -n "${{ matrix.target }}" ]; then out="target/${{ matrix.target }}/release"; fi
+          python distribution/windows/stage-windows.py "$out"
+
       - name: Package (unsigned)
         shell: bash
         env:
@@ -230,17 +238,26 @@ jobs:
           Write-Host '--- installed layout ---'
           Get-ChildItem -Recurse $dest | ForEach-Object { Write-Host $_.FullName }
 
-          if (-not (Test-Path "$dest\oneclient_app.exe")) {
-            Write-Error "oneclient_app.exe is not at the root of $dest"
+          if (-not (Test-Path "$dest\Murgi-Client.exe")) {
+            Write-Error "Murgi-Client.exe is not at the root of $dest"
             exit 1
           }
           foreach ($dll in @(Get-ChildItem 'target/crt/*.dll')) {
             if (-not (Test-Path (Join-Path $dest $dll.Name))) {
-              Write-Error "$($dll.Name) did not land beside oneclient_app.exe - cargo-packager put resources elsewhere, so app-local CRT loading will not work"
+              Write-Error "$($dll.Name) did not land beside Murgi-Client.exe - cargo-packager put resources elsewhere, so app-local CRT loading will not work"
               exit 1
             }
           }
-          Write-Host "OK: $($(Get-ChildItem 'target/crt/*.dll').Count) CRT DLLs sit beside oneclient_app.exe"
+          Write-Host "OK: $($(Get-ChildItem 'target/crt/*.dll').Count) CRT DLLs sit beside Murgi-Client.exe"
+          $shell = New-Object -ComObject WScript.Shell
+          foreach ($dir in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))) {
+            $link = Join-Path $dir 'Murgi Client.lnk'
+            if (-not (Test-Path $link)) { throw "Missing shortcut: $link" }
+            $shortcut = $shell.CreateShortcut($link)
+            if ($shortcut.TargetPath -ne "$dest\Murgi-Client.exe") { throw "Wrong shortcut target: $($shortcut.TargetPath)" }
+            if ($shortcut.WorkingDirectory -ne $dest) { throw "Wrong shortcut working directory: $($shortcut.WorkingDirectory)" }
+            if ($shortcut.IconLocation -notlike "$dest\Murgi-Client.exe,0") { throw "Wrong shortcut icon: $($shortcut.IconLocation)" }
+          }
 
       # Upload debug info (dSYM / .dwp / .pdb produced by the release profile's
       # split-debuginfo) to Sentry so nightly crash reports get real file/function/
@@ -288,11 +305,22 @@ jobs:
             [ -e "$f" ] || continue
             cp "$f" dist/
           done
-          # Raw executable, renamed per platform so the unzipped uploads don't collide.
           bin="${{ steps.outdir.outputs.dir }}/oneclient_app"
           ext=""
           [ -e "$bin.exe" ] && ext=".exe"
-          cp "$bin$ext" "dist/Murgi-Client-${{ matrix.os_key }}-${{ matrix.arch }}$ext"
+          raw="dist/Murgi-Client-${{ matrix.os_key }}-${{ matrix.arch }}$ext"
+          cp "$bin$ext" "$raw"
+          echo "executable=$raw" >> "$GITHUB_OUTPUT"
+          if [ "${{ matrix.os_key }}" = windows ]; then
+            zip="dist/Murgi-Client-windows-${{ matrix.arch }}.zip"
+            python distribution/windows/make-portable.py "${{ steps.outdir.outputs.dir }}/Murgi-Client.exe" target/crt "$zip"
+            installers=("${{ steps.outdir.outputs.dir }}"/*-setup.exe)
+            if [ "${#installers[@]}" -ne 1 ]; then echo '::error::Expected exactly one NSIS installer'; exit 1; fi
+            if [ "${{ matrix.arch }}" = x86_64 ]; then setup="dist/Murgi-Client-Setup.exe"; else setup="dist/Murgi-Client-Setup-windows-${{ matrix.arch }}.exe"; fi
+            cp "${installers[0]}" "$setup"
+            echo "portable=$zip" >> "$GITHUB_OUTPUT"
+            echo "installer=$setup" >> "$GITHUB_OUTPUT"
+          fi
           if [ -z "$(ls -A dist)" ]; then
             echo "::error::No installers found in ${{ steps.outdir.outputs.dir }}"
             exit 1
@@ -302,7 +330,25 @@ jobs:
       - name: Upload unsigned executable
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          path: dist/Murgi-Client-${{ matrix.os_key }}-${{ matrix.arch }}*
+          path: ${{ steps.collect.outputs.executable }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: (Windows) Upload portable zip
+        if: matrix.os_key == 'windows'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          path: ${{ steps.collect.outputs.portable }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: (Windows) Upload NSIS installer
+        if: matrix.os_key == 'windows'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          path: ${{ steps.collect.outputs.installer }}
           archive: false
           if-no-files-found: error
           retention-days: 14
