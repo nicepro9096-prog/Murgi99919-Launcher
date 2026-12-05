@@ -35,7 +35,6 @@ impl Component for RootLayout {
             .height(Size::fill())
             .background(colors::page())
             .color(colors::fg_primary())
-            .overflow(Overflow::Clip)
             .child(
                 rect()
                     .width(Size::fill())

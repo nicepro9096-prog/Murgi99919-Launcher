@@ -97,7 +97,6 @@ impl Component for AppShell {
             .width(Size::fill())
             .height(Size::fill())
             .color(colors::fg_primary())
-            .overflow(Overflow::Clip)
             .on_global_file_hover(move |_| drop_hovering.set(true))
             .on_global_file_hover_cancelled(move |_| drop_hovering.set(false))
             .on_file_drop(move |e: Event<FileEventData>| {
