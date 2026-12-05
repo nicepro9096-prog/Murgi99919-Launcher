@@ -1,6 +1,7 @@
 # Murgi Client Core
 
-Client-only Fabric mod for Minecraft 1.21.11, Java 21. Build with `./gradlew build`;
+Client-only Fabric mod for Minecraft 1.21.11, Java 21. The Loom build requires
+JDK 25 to run Gradle plus a JDK 21 toolchain for compilation. Build with `./gradlew build`;
 the remapped artifact is `build/libs/murgi-client-core.jar`. The Murgi HUD is
 on by default. Assign “Toggle Murgi HUD” in Minecraft's Controls to toggle it;
 the preference is saved in `config/murgiclient.properties`.
