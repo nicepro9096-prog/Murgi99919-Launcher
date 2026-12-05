@@ -71,7 +71,7 @@ async fn sync_with(mods_dir: &Path, enabled: bool, embedded: &[u8]) -> crate::La
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
         Err(error) => return Err(error.into()),
     }
-    if is_managed(&target).await && tokio::fs::read(&target).await? == embedded {
+    if is_managed(&target).await && tokio::fs::read(&target).await?.as_slice() == embedded {
         return Ok(());
     }
     polyio::write_atomic(&target, embedded).await?;
@@ -90,10 +90,10 @@ mod tests {
         sync_with(&mods, true, b"first jar").await.unwrap();
         assert!(is_managed(&mods.join(NAME)).await);
         sync_with(&mods, true, b"new jar").await.unwrap();
-        assert_eq!(tokio::fs::read(mods.join(NAME)).await.unwrap(), b"new jar");
+        assert_eq!(tokio::fs::read(mods.join(NAME)).await.unwrap().as_slice(), b"new jar");
         tokio::fs::write(mods.join(NAME), b"user edit").await.unwrap();
         sync_with(&mods, false, b"").await.unwrap();
-        assert_eq!(tokio::fs::read(mods.join(NAME)).await.unwrap(), b"user edit");
+        assert_eq!(tokio::fs::read(mods.join(NAME)).await.unwrap().as_slice(), b"user edit");
         assert!(sync_with(&mods, true, b"new jar").await.is_err());
     }
 

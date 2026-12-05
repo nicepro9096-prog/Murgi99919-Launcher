@@ -111,6 +111,14 @@ pub async fn drop_stale_remapped_jars<'a>(
 mod tests {
     use super::*;
 
+    #[test]
+    fn core_requires_supported_fabric_loader() {
+        assert!(!supports_murgi_core(None));
+        assert!(!supports_murgi_core(Some("0.17.2")));
+        assert!(supports_murgi_core(Some("0.17.3")));
+        assert!(supports_murgi_core(Some("0.19.0+build.1")));
+    }
+
     #[tokio::test]
     async fn a_changed_intermediary_drops_the_remapped_game_jar() {
         let root = polyio::testing::ScratchDir::new("remapped_jars");

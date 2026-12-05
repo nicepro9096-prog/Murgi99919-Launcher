@@ -23,4 +23,8 @@ java {
     targetCompatibility = JavaVersion.VERSION_21
 }
 
+jar {
+    from(rootProject.file('../../LICENSE')) { rename { 'LICENSE-Murgi-Client-Core' } }
+}
+
 tasks.named('remapJar') { archiveFileName = 'murgi-client-core.jar' }

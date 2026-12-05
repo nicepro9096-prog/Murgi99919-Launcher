@@ -49,3 +49,14 @@ project carry GPL-3.0 licenses; the inspected Polydium project carries the
 PolyForm Shield license, including a noncompete condition. Check permissions
 and distribution obligations before forking, modifying or redistributing any
 of them. Upstream sources are separate projects and may change after this audit.
+
+## Murgi Client Core
+
+`mods/murgi-client-core` adds a client-side Fabric mod for Minecraft 1.21.11.
+It embeds a window-title override, a vanilla loading-overlay replacement, a
+vanilla title-screen header and a toggleable FPS HUD. It also contains a
+best-effort optional hook for the inspected PolyPlus startup implementation.
+It does not change upstream JAR metadata or guarantee replacement of
+PolyPlus's Compose menu, strings, icons, watermark, accent colors, or startup
+for other versions. Those need version-specific compatibility and runtime
+verification. See the mod README for its build and HUD controls.
