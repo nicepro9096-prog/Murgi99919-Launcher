@@ -48,13 +48,21 @@ impl Component for RecentsRow {
     fn render(&self) -> impl IntoElement {
         let clusters_query = use_clusters();
         let root_size = Platform::get().current_window().root_size;
+        let mut row_width = use_state(|| 0f32);
 
         let clusters = settled_or_loading(&clusters_query).unwrap_or_default();
 
         let sorted: Vec<Cluster> = sort_clusters_for_home(clusters);
 
-        // Home uses 32px outer and 16px dock padding on each side.
-        let slots = recent_card_slots_for_width(root_size.read().width - 96.);
+        // Before the first layout, estimate the dock width. Afterwards use the
+        // measured row itself, so the cards track the actual available space.
+        let measured = *row_width.read();
+        let available = if measured > 0. {
+            measured
+        } else {
+            root_size.read().width - 96.
+        };
+        let slots = recent_card_slots_for_width(available);
 
         // Budget off cluster count not slot count an offset-only change makes the layout
         // engine reuse a card's cached area freezing survivors at pre-resize widths
@@ -77,6 +85,12 @@ impl Component for RecentsRow {
             .content(Content::Flex)
             .horizontal()
             .spacing(CARD_GAP_PX)
+            .on_sized(move |event: Event<SizedEventData>| {
+                let width = event.data().area.width();
+                if (width - *row_width.peek()).abs() > 0.5 {
+                    row_width.set(width);
+                }
+            })
             .children(display.iter().enumerate().map(|(index, cluster)| {
                 ClusterCard {
                     cluster: cluster.clone(),
@@ -582,4 +596,18 @@ fn recent_card_slots_for_width(row_width_px: f32) -> usize {
     let available = row_width_px - MORE_TILE_WIDTH_PX;
     let slot = MIN_CARD_WIDTH_PX + CARD_GAP_PX;
     (available / slot).floor().max(1.0) as usize
+}
+
+#[cfg(test)]
+mod responsive_tests {
+    use super::recent_card_slots_for_width;
+
+    #[test]
+    fn version_card_count_tracks_available_dock_width() {
+        assert_eq!(recent_card_slots_for_width(704.), 1);
+        assert_eq!(recent_card_slots_for_width(744.), 2);
+        assert_eq!(recent_card_slots_for_width(1104.), 3);
+        assert_eq!(recent_card_slots_for_width(1824.), 5);
+        assert_eq!(recent_card_slots_for_width(f32::NAN), 1);
+    }
 }

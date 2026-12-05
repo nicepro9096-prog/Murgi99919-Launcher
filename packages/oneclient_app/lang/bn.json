@@ -406,5 +406,6 @@
   "oneclient.ui.relative_time.days": "%s দিন আগে",
   "oneclient.ui.relative_time.hours": "%s ঘণ্টা আগে",
   "oneclient.ui.relative_time.just_now": "এইমাত্র",
-  "oneclient.ui.relative_time.minutes": "%s মিনিট আগে"
+  "oneclient.ui.relative_time.minutes": "%s মিনিট আগে",
+  "oneclient.components.navbar.restore": "উইন্ডো আগের আকারে ফেরান"
 }

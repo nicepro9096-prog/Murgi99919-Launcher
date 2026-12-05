@@ -17,6 +17,9 @@ use crate::{
 };
 
 const HEADER_HEIGHT: f32 = 56.;
+const COMPACT_HEADER_WIDTH: f32 = 1100.;
+const COMPACT_NAV_WIDTH: f32 = 340.;
+const WIDE_NAV_WIDTH: f32 = 440.;
 
 fn silver() -> Color { Color::from_af32rgb(1., 242, 244, 248) }
 fn silver_dim(alpha: f32) -> Color { Color::from_af32rgb(alpha, 242, 244, 248) }
@@ -35,48 +38,71 @@ impl Component for Header {
             || (at_home && stack.is_some_and(|s| *s.on_versions.read()));
         let on_home_art = at_home && !stack.is_some_and(|s| *s.on_versions.read());
         let root_size = Platform::get().current_window().root_size;
-        let compact = root_size.read().width < 1100.;
+        let compact = root_size.read().width < COMPACT_HEADER_WIDTH;
+        let nav_width = if compact { COMPACT_NAV_WIDTH } else { WIDE_NAV_WIDTH };
 
-        rect()
+        let logo = rect()
+            .horizontal()
+            .cross_align(Alignment::Center)
+            .height(Size::fill())
+            .padding(Gaps::new_symmetric(0., 4.))
+            .child(if compact {
+                Icon::new(IconType::IconLogo).size(28.).color(Color::WHITE).into_element()
+            } else {
+                theme::wordmark(145., 24., Color::WHITE)
+            });
+        let nav = rect()
             .horizontal()
             .content(Content::Flex)
             .cross_align(Alignment::Center)
-            .width(Size::fill())
-            .height(Size::px(HEADER_HEIGHT))
-            .layer(Layer::OverlayLevel(2))
-            .background(Color::from_af32rgb(1., 18, 18, 22))
-            .border(crate::ui::border_all_color(1., Color::from_af32rgb(0.2, 200, 205, 215)))
-            .padding(Gaps::new_symmetric(0., 8.))
-            .spacing(3.)
-            .child(
-                rect().window_drag().horizontal().cross_align(Alignment::Center)
-                    .height(Size::fill())
-                    .padding(Gaps::new_symmetric(0., 4.))
-                    .child(if compact {
-                        Icon::new(IconType::IconLogo).size(28.).color(Color::WHITE).into_element()
-                    } else {
-                        theme::wordmark(145., 24., Color::WHITE)
-                    }),
-            )
-            .child(
-                rect().horizontal().content(Content::Flex).cross_align(Alignment::Center)
-                    .width(Size::flex(1.)).max_width(Size::px(440.))
-                    .child(HeaderNavLink { active: on_home_art, target: NavTarget::Home,
-                nav_label: t("oneclient.components.navbar.home") })
-                    .child(HeaderNavLink { active: on_versions, target: NavTarget::Versions,
-                nav_label: t("oneclient.components.navbar.versions") })
-                    .child(HeaderNavLink {
+            .width(Size::px(nav_width))
+            .child(HeaderNavLink {
+                active: on_home_art,
+                target: NavTarget::Home,
+                nav_label: t("oneclient.components.navbar.home"),
+            })
+            .child(HeaderNavLink {
+                active: on_versions,
+                target: NavTarget::Versions,
+                nav_label: t("oneclient.components.navbar.versions"),
+            })
+            .child(HeaderNavLink {
                 active: matches!(route, Route::Browser { pick_cluster: true, .. }),
                 target: NavTarget::Route(browse_target()),
-                nav_label: t("oneclient.components.navbar.browse") })
-                    .child(HeaderNavLink { active: route == Route::Wardrobe {},
+                nav_label: t("oneclient.components.navbar.browse"),
+            })
+            .child(HeaderNavLink {
+                active: route == Route::Wardrobe {},
                 target: NavTarget::Route(Route::Wardrobe {}),
-                nav_label: t("oneclient.components.navbar.wardrobe") })
-            )
-            .child(rect().window_drag().width(Size::flex(0.2)).height(Size::fill()))
+                nav_label: t("oneclient.components.navbar.wardrobe"),
+            });
+        let right = rect()
+            .horizontal()
+            .cross_align(Alignment::Center)
             .child(HeaderUtilities { compact })
-            .child(super::header_window_controls())
+            .child(super::HeaderWindowControls);
+        header_frame(logo.into_element(), nav.into_element(), right.into_element())
     }
+}
+
+/// A single, uncapped flex spacer consumes all width left by the fixed groups.
+/// Keeping the drag region on that spacer prevents drag events on the controls.
+fn header_frame(logo: Element, nav: Element, right: Element) -> Rect {
+    rect()
+        .horizontal()
+        .content(Content::Flex)
+        .cross_align(Alignment::Center)
+        .width(Size::fill())
+        .height(Size::px(HEADER_HEIGHT))
+        .layer(Layer::OverlayLevel(2))
+        .background(Color::from_af32rgb(1., 18, 18, 22))
+        .border(crate::ui::border_all_color(1., Color::from_af32rgb(0.2, 200, 205, 215)))
+        .padding(Gaps::new_symmetric(0., 16.))
+        .spacing(3.)
+        .child(logo)
+        .child(nav)
+        .child(rect().window_drag().width(Size::flex(1.)).height(Size::fill()))
+        .child(right)
 }
 
 /// Falls back active cluster then most recently played then Versions when none exist
@@ -380,4 +406,38 @@ fn notification_bell(unread: usize, tasks_active: bool) -> impl IntoElement {
                 )
                 .into_element()
         }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use freya_testing::prelude::*;
+
+    #[test]
+    fn right_group_stays_at_window_edge_at_standard_and_maximized_widths() {
+        for width in [800., 1200., 1920., 3840.] {
+            let app = move || {
+                let nav_width = if width < COMPACT_HEADER_WIDTH {
+                    COMPACT_NAV_WIDTH
+                } else {
+                    WIDE_NAV_WIDTH
+                };
+                header_frame(
+                    rect().width(Size::px(145.)).height(Size::px(30.)).into_element(),
+                    rect().width(Size::px(nav_width)).height(Size::px(30.)).into_element(),
+                    rect().width(Size::px(250.)).height(Size::px(30.))
+                        .child(label().width(Size::fill()).text("right edge"))
+                        .into_element(),
+                )
+            };
+            let (test, _) = TestingRunner::new(app, Size2D::new(width, 600.), |_| {}, 1.);
+            let area = test.find(|node, element| {
+                Label::try_downcast(element)
+                    .filter(|label| label.text.as_ref() == "right edge")
+                    .map(|_| node.layout().area)
+            }).expect("right group");
+            assert!((area.max_x() - (width - 16.)).abs() < 1.,
+                "right edge at {} for window width {}", area.max_x(), width);
+        }
+    }
 }

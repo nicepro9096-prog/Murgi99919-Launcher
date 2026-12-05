@@ -1750,6 +1750,7 @@
   "oneclient.components.navbar.maximize": "Maximize",
   "oneclient.components.navbar.minimize": "Minimize",
   "oneclient.components.navbar.notifications": "Notifications",
+  "oneclient.components.navbar.restore": "Restore window",
   "oneclient.components.navbar.social": "Social",
   "oneclient.components.navbar.versions": "Versions",
   "oneclient.components.navbar.wardrobe": "Wardrobe",
