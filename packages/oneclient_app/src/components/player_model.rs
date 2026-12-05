@@ -630,14 +630,19 @@ impl Component for PlayerModel {
             }
         }
 
-        use_hook({
+        // The preview ticker owns its task and stops while a game is running.
+        let playing = crate::hooks::use_any_game_running();
+        let animate = self.draggable && !playing;
+        let mut animation_task = use_state(|| None::<OwnedTaskHandle>);
+        use_side_effect_with_deps(&animate, {
             let player = player.clone();
-            let animate = self.draggable;
-            move || {
+            move |&animate| {
                 if !animate {
+                    animation_task.set(None);
                     return;
                 }
-                spawn(async move {
+                let player = player.clone();
+                let handle = spawn(async move {
                     loop {
                         tokio::time::sleep(ANIMATION_FRAME).await;
                         let mut player = player.borrow_mut();
@@ -650,6 +655,7 @@ impl Component for PlayerModel {
                         }
                     }
                 });
+                animation_task.set(Some(handle.owned()));
             }
         });
 

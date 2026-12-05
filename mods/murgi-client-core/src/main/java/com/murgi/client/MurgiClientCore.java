@@ -25,6 +25,9 @@ public final class MurgiClientCore implements ClientModInitializer {
     private static final Logger LOGGER = LoggerFactory.getLogger("murgiclient");
     private static final Path SETTINGS = FabricLoader.getInstance().getConfigDir().resolve("murgiclient.properties");
     private static boolean hudEnabled = true;
+    private static int lastFps = -1;
+    private static String fpsLabel = "";
+    private static int fpsLabelWidth;
 
     @Override
     public void onInitializeClient() {
@@ -41,11 +44,15 @@ public final class MurgiClientCore implements ClientModInitializer {
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("murgiclient", "hud"), (graphics, tickCounter) -> {
             Minecraft client = Minecraft.getInstance();
             if (!hudEnabled || client.level == null || client.options.hideGui) return;
-            String label = "MURGI CLIENT | " + client.getFps() + " FPS";
-            int width = client.font.width(label);
-            graphics.fill(6, 6, width + 19, 23, 0xD9121216);
+            int fps = client.getFps();
+            if (fps != lastFps) {
+                lastFps = fps;
+                fpsLabel = "MURGI CLIENT | " + fps + " FPS";
+                fpsLabelWidth = client.font.width(fpsLabel);
+            }
+            graphics.fill(6, 6, fpsLabelWidth + 19, 23, 0xD9121216);
             graphics.fill(6, 6, 9, 23, 0xFFE61919);
-            graphics.drawString(client.font, label, 13, 11, 0xFFF2F4F8, false);
+            graphics.drawString(client.font, fpsLabel, 13, 11, 0xFFF2F4F8, false);
         });
     }
 

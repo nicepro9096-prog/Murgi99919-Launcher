@@ -250,7 +250,10 @@ async fn start(
         }
     };
 
-    let global = state.settings.read().global_game_settings.clone();
+    let (global, fps_boost) = {
+        let settings = state.settings.read();
+        (settings.global_game_settings.clone(), settings.fps_boost)
+    };
     let profile = state.clusters.resolve_settings(&global, &cluster).await?;
 
     let mc_version = oneclient_common::version::normalize_mc_version_input(&cluster.mc_version);
@@ -432,6 +435,12 @@ async fn start(
         }
     }
 
+    if fps_boost && !cluster.is_isolated()
+        && let Err(error) = crate::game::fps_boost::install_first_run_options(&cwd, &mc_version).await
+    {
+        tracing::warn!(cluster_id, %error, "could not initialize FPS Boost options");
+    }
+
     // All grouped 1.21.11 Fabric profiles get the compatible language pack,
     // even when PolyPlus is not installed. Preserve the existing behavior for
     // isolated profiles that explicitly use the managed PolyPlus mod.
@@ -533,6 +542,11 @@ async fn start(
         &java.os_arch,
         java.major,
     )?;
+
+    if fps_boost && !cluster.is_isolated() {
+        let user_args = jvm_args_with(profile.launch_args.as_deref(), extra_jvm_arg);
+        crate::game::fps_boost::tune_g1(&mut jvm_args, java.major, &user_args);
+    }
 
     let mods_dir = paths::cluster_mods_dir(&cluster.folder_name)?;
     if let Some(arg) = crate::game::mods_folder_argument(

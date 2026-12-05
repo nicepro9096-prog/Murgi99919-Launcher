@@ -74,6 +74,8 @@ pub struct LauncherSettings {
     /// `Some(true)`/`Some(false)` forces it on or off
     pub window_frame_fix: Option<bool>,
     pub animations_enabled: bool,
+    /// Optional first-run graphics defaults and conservative G1 tuning for grouped profiles.
+    pub fps_boost: bool,
     pub custom_welcome: Option<String>,
     pub theme: String,
     pub accent_color: Option<String>,
@@ -151,6 +153,7 @@ impl Default for LauncherSettings {
             start_maximized: false,
             window_frame_fix: None,
             animations_enabled: true,
+            fps_boost: true,
             custom_welcome: None,
             theme: "dark".to_string(),
             accent_color: None,

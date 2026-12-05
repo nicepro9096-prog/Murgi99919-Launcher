@@ -1,4 +1,7 @@
 {
+  "oneclient.components.active_cluster_panel.fps_boost_hint": "FPS Boost সমর্থিত জাভায় G1 টিউন করে এবং শুধু options.txt না থাকলে গ্রাফিক্সের ডিফল্ট সেট করে। এটি মড ইনস্টল করে না।",
+  "oneclient.components.active_cluster_panel.fps_boost_on": "FPS Boost: চালু",
+  "oneclient.components.active_cluster_panel.fps_boost_off": "FPS Boost: বন্ধ",
   "oneclient.actions.launch.checking_updates.body": "আপডেট চেক শেষ হওয়া পর্যন্ত অপেক্ষা করুন, তারপর আবার Play চাপুন।",
   "oneclient.actions.launch.checking_updates.title": "আপডেট চেক হচ্ছে",
   "oneclient.actions.launch.modpack_running.body": "মডপ্যাক শেষ হওয়া পর্যন্ত অপেক্ষা করুন, অথবা এর ডায়ালগ বন্ধ করুন, তারপর আবার চেষ্টা করুন।",
