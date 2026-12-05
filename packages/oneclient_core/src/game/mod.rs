@@ -1,5 +1,6 @@
 mod analytics;
 mod brand_override;
+mod murgi_core_mod;
 mod error;
 pub mod fabric;
 mod folder_packs;

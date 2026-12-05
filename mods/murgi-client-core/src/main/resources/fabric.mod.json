@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "murgiclient",
+  "version": "1.0.1",
+  "name": "Murgi Client Core",
+  "description": "Official core branding, custom HUD theme, and UI overrides for Murgi Client.",
+  "authors": ["Murgi Client"],
+  "environment": "client",
+  "entrypoints": { "client": ["com.murgi.client.MurgiClientCore"] },
+  "mixins": ["murgiclient.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.17.3",
+    "fabric-api": "*",
+    "minecraft": "1.21.11",
+    "java": ">=21"
+  },
+  "license": "GPL-3.0-only"
+}

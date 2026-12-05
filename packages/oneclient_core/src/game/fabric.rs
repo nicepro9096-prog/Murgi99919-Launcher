@@ -21,6 +21,10 @@ fn parse_version(raw: &str) -> Option<Version> {
     Some(Version(major, minor, patch))
 }
 
+pub(super) fn supports_murgi_core(loader_version: Option<&str>) -> bool {
+    parse_version(loader_version.unwrap_or_default()).is_some_and(|v| v >= Version(0, 17, 3))
+}
+
 #[must_use]
 pub fn uses_cluster_mods_folder(
     loader: GameLoader,

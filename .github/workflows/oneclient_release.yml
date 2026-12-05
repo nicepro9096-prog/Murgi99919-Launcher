@@ -124,8 +124,35 @@ jobs:
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
 
   # ---------------------------------------------------------------------------
-  package:
+  build-mod:
     needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+      - name: Set up Java 21
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build Fabric mod
+        working-directory: mods/murgi-client-core
+        run: ./gradlew build --no-daemon
+      - name: Verify remapped mod artifact
+        run: python3 mods/murgi-client-core/verify_jar.py mods/murgi-client-core/build/libs/murgi-client-core.jar
+      - name: Upload mod for launcher builds
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: murgi-client-core
+          path: mods/murgi-client-core/build/libs/murgi-client-core.jar
+          if-no-files-found: error
+          retention-days: 7
+
+  package:
+    needs: [prepare, build-mod]
     permissions:
       contents: write
     strategy:
@@ -172,6 +199,12 @@ jobs:
         shell: bash
         run: echo "MACOSX_DEPLOYMENT_TARGET=${{ matrix.macos_deployment_target }}" >> "$GITHUB_ENV"
 
+      - name: Download Murgi Client Core
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: murgi-client-core
+          path: mods/murgi-client-core/build/libs
+
       - name: Setup Rust
         uses: ./.github/actions/setup-rust
         with:
@@ -211,6 +244,9 @@ jobs:
 
       - name: Build release binary
         shell: bash
+        env:
+          MURGI_CORE_JAR: ${{ github.workspace }}/mods/murgi-client-core/build/libs/murgi-client-core.jar
+          MURGI_CORE_REQUIRED: '1'
         run: |
           if [ "${{ matrix.platform }}" = windows-11-arm ]; then
             subst T: "$(cygpath -w "$GITHUB_WORKSPACE")"

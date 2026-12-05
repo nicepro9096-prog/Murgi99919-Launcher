@@ -2311,6 +2311,9 @@ async fn drop_unmaterialized(
         if kept.contains(name) || spared.contains(name) {
             continue;
         }
+        if content_type == ContentType::Mod && crate::game::murgi_core_mod::is_managed(&path).await {
+            continue;
+        }
 
         tracing::info!(
             file = name,
@@ -2676,6 +2679,9 @@ async fn import_from_dir(
             continue;
         }
         if known.contains(name) {
+            continue;
+        }
+        if content_type == ContentType::Mod && crate::game::murgi_core_mod::is_managed(&path).await {
             continue;
         }
         // The launcher-generated pack is not manually installed user content.
