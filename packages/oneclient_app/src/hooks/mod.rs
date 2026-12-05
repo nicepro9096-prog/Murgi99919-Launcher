@@ -244,6 +244,11 @@ pub fn use_game_snapshot() -> GameState {
     use_radio(AppChannel::Game).read().game.clone()
 }
 
+/// Observe only the running state without cloning the game log buffers.
+pub fn use_any_game_running() -> bool {
+    use_radio(AppChannel::Game).read().game.running_clusters().next().is_some()
+}
+
 pub fn use_installs_snapshot() -> InstallState {
     use_radio(AppChannel::Installs).read().installs.clone()
 }

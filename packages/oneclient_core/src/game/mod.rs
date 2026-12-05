@@ -4,6 +4,7 @@ mod murgi_core_mod;
 mod error;
 pub mod fabric;
 mod folder_packs;
+mod fps_boost;
 mod game_options;
 pub mod gpu;
 mod heal;

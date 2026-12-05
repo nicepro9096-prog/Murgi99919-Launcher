@@ -7,8 +7,8 @@ use oneclient_common::parse_mc_version;
 use oneclient_core::clusters::ClusterKind;
 
 use crate::hooks::{
-    settled_or_loading, use_active_cluster_id, use_clusters, use_dispatch, use_game_snapshot,
-    use_launcher, use_version_metadata,
+    ClusterAction, mutation_is_running, settled_or_loading, use_active_cluster_id, use_cluster_mutation,
+    use_clusters, use_dispatch, use_game_snapshot, use_launcher, use_settings_snapshot, use_version_metadata,
 };
 use crate::i18n::t;
 use crate::routes::Route;
@@ -26,6 +26,10 @@ impl Component for ActiveClusterPanel {
         let dispatch = use_dispatch();
         let game = use_game_snapshot();
         let launcher = use_launcher();
+        let settings = use_settings_snapshot();
+        let fps_boost = settings.settings.fps_boost;
+        let verify = use_cluster_mutation();
+        let verifying = mutation_is_running(&verify);
 
         let clusters = settled_or_loading(&clusters_query).unwrap_or_default();
 
@@ -117,6 +121,20 @@ impl Component for ActiveClusterPanel {
                 .on_press(move |_| { let _ = RouterContext::get().push(Route::ClusterLogs { cluster_id }); })
                 .child(Icon::new(IconType::Terminal).size(20.)))
             .child(cluster_settings_button(cluster_id))
+            .maybe_child((!cluster.is_isolated()).then(|| {
+                let boost_dispatch = dispatch.clone();
+                Button::new().secondary().small()
+                    .tooltip(t("oneclient.components.active_cluster_panel.fps_boost_hint"))
+                    .on_press(move |_| boost_dispatch.edit_settings(|settings| settings.fps_boost = !fps_boost))
+                    .text(if fps_boost { t("oneclient.components.active_cluster_panel.fps_boost_on") }
+                        else { t("oneclient.components.active_cluster_panel.fps_boost_off") })
+                    .into_element()
+            }))
+            .child(Button::new().ghost().icon().foreground(Color::WHITE)
+                .tooltip(t("oneclient.cluster.settings.verify.title"))
+                .enabled(!verifying && !game.is_active(cluster_id) && !game.is_checking_updates(cluster_id))
+                .on_press(move |_| verify.mutate(ClusterAction::VerifyFiles { cluster_id }))
+                .child(Icon::new(IconType::ClipboardCheck).size(20.)))
             .child(launch_button(cluster_id, dispatch,
                 launch_button_state(&game, cluster_id, syncing, shared_dir_taken)))
     }

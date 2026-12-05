@@ -1,4 +1,7 @@
 {
+  "oneclient.components.active_cluster_panel.fps_boost_hint": "FPS Boost tunes G1 on supported Java and sets graphics defaults only when options.txt does not exist. It does not install mods.",
+  "oneclient.components.active_cluster_panel.fps_boost_on": "FPS Boost: ON",
+  "oneclient.components.active_cluster_panel.fps_boost_off": "FPS Boost: OFF",
   "oneclient.account_prompt.body": "You last played %s as %s, but you're now using %s. Would you like to switch back?",
   "oneclient.account_prompt.cancel": "Cancel",
   "oneclient.account_prompt.keep": "Continue as %s",

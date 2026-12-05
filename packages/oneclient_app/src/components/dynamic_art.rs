@@ -143,7 +143,9 @@ fn use_resolved_art(art: &DynamicArt) -> Option<(String, Bytes)> {
         cover.clone().unwrap_or_default(),
         max_edge,
         cover_picked,
-        false,
+        // Retain ordinary cover bytes across tab switches; picked files remain
+        // uncached so replacing the image immediately refreshes the preview.
+        !cover_picked,
     );
 
     let cover_bytes = cover.as_ref().and_then(|path| {
