@@ -2,7 +2,7 @@ use freya::animation::*;
 use freya::prelude::*;
 use freya::router::RouterContext;
 
-use crate::components::{Button, Icon, IconType, LobbyHeroChip};
+use crate::components::{Button, Icon, IconType};
 use oneclient_common::parse_mc_version;
 use oneclient_core::clusters::ClusterKind;
 
@@ -73,8 +73,7 @@ impl Component for ActiveClusterPanel {
                         .text(t("oneclient.components.active_cluster_panel.empty"))
                         .font_size(text_size(24.))
                         .color(colors::on_art_secondary()),
-                )
-                .child(LobbyHeroChip);
+                );
         };
 
         let version = cluster.default_name();
@@ -96,44 +95,30 @@ impl Component for ActiveClusterPanel {
         let shared_dir_taken = shared_dir_taken(&game, &sorted, cluster_id);
 
         rect()
-            .vertical()
+            .horizontal()
+            .content(Content::Flex)
             .width(Size::fill())
-            .main_align(Alignment::Center)
-            .cross_align(Alignment::Start)
+            .cross_align(Alignment::Center)
+            .spacing(12.)
             .offset_x(slide_x)
             .opacity(p)
             .child(
-                label()
-                    .text(title)
-                    .width(Size::fill())
-                    .max_lines(1)
-                    .text_overflow(TextOverflow::Ellipsis)
-                    .font_size(text_size(56.))
-                    .line_height(1.1)
-                    .font_weight(FontWeight::BOLD)
-                    .color(colors::on_art()),
+                rect().vertical().width(Size::flex(1.)).spacing(3.)
+                    .child(label().text(title).width(Size::fill()).max_lines(1)
+                        .text_overflow(TextOverflow::Ellipsis)
+                        .font_size(text_size(24.)).font_weight(FontWeight::BOLD)
+                        .color(Color::WHITE))
+                    .child(label().text(subtitle).width(Size::fill()).max_lines(1)
+                        .text_overflow(TextOverflow::Ellipsis)
+                        .font_size(text_size(13.)).color(Color::from_af32rgb(0.75, 242, 244, 248)))
             )
-            .child(
-                label()
-                    .text(subtitle)
-                    .font_size(text_size(16.))
-                    .font_weight(FontWeight::SEMI_BOLD)
-                    .color(colors::on_art_secondary()),
-            )
-            .child(
-                rect()
-                    .horizontal()
-                    .spacing(8.)
-                    .cross_align(Alignment::Center)
-                    .margin(Gaps::new(8., 0., 0., 0.))
-                    .child(launch_button(
-                        cluster_id,
-                        dispatch,
-                        launch_button_state(&game, cluster_id, syncing, shared_dir_taken),
-                    ))
-                    .child(cluster_settings_button(cluster_id)),
-            )
-            .child(LobbyHeroChip)
+            .child(Button::new().ghost().icon().foreground(Color::WHITE)
+                .tooltip(t("oneclient.layout.cluster.tab.logs"))
+                .on_press(move |_| { let _ = RouterContext::get().push(Route::ClusterLogs { cluster_id }); })
+                .child(Icon::new(IconType::Terminal).size(20.)))
+            .child(cluster_settings_button(cluster_id))
+            .child(launch_button(cluster_id, dispatch,
+                launch_button_state(&game, cluster_id, syncing, shared_dir_taken)))
     }
 }
 
@@ -144,8 +129,8 @@ fn launch_button(
 ) -> impl IntoElement {
     let (label, enabled) = state;
     Button::new()
-        .primary()
-        .medium()
+        .murgi_red()
+        .large()
         .font_size(text_size(16.))
         .font_weight(FontWeight::from(450))
         .enabled(enabled)
@@ -162,10 +147,10 @@ fn cluster_settings_button(cluster_id: i64) -> impl IntoElement {
     Button::new()
         .ghost()
         .icon()
-        .foreground(colors::on_art())
+        .foreground(Color::WHITE)
         .tooltip(t("oneclient.components.active_cluster_panel.settings"))
         .on_press(move |_| {
-            let _ = RouterContext::get().push(Route::ClusterOverview { cluster_id });
+            let _ = RouterContext::get().push(Route::ClusterSettings { cluster_id });
         })
         .child(Icon::new(IconType::Settings04).size(20.))
 }

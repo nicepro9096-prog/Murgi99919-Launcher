@@ -1,5 +1,4 @@
 use freya::{
-    animation::*,
     prelude::*,
     router::{RouterContext, use_route},
 };
@@ -17,130 +16,66 @@ use crate::{
     utils::default_cluster,
 };
 
-pub const SIDEBAR_WIDTH_PX: f32 = 210.;
+const HEADER_HEIGHT: f32 = 56.;
 
-const SIDEBAR_INTRO_MS: u64 = 460;
-const SIDEBAR_PADDING_PX: f32 = 12.;
-const NAV_ROW_HEIGHT_PX: f32 = 42.;
-const LOGO_BLOCK_HEIGHT_PX: f32 = 52.;
-
-/// Fixed dark-glass surface: #121216 at alpha 245 so the sidebar reads as a
-/// solid frosted charcoal panel regardless of the active theme
-fn sidebar_bg() -> Color {
-    Color::from_af32rgb(0.96, 18, 18, 22)
-}
-
-/// Subtle silver hairline on the sidebar's right edge
-fn sidebar_border() -> Color {
-    Color::from_af32rgb(0.3, 200, 205, 215)
-}
-
-/// Bright silver-white navigation text (#F2F4F8)
-fn silver() -> Color {
-    Color::from_af32rgb(1., 242, 244, 248)
-}
-
-fn silver_dim(alpha: f32) -> Color {
-    Color::from_af32rgb(alpha, 242, 244, 248)
-}
-
-/// Vibrant red active pill (#E61919)
-fn active_red() -> Color {
-    Color::from_af32rgb(1., 230, 25, 25)
-}
-
-fn hover_bg() -> Color {
-    Color::from_af32rgb(0.08, 242, 244, 248)
-}
+fn silver() -> Color { Color::from_af32rgb(1., 242, 244, 248) }
+fn silver_dim(alpha: f32) -> Color { Color::from_af32rgb(alpha, 242, 244, 248) }
+fn active_red() -> Color { Color::from_af32rgb(1., 230, 25, 25) }
+fn hover_bg() -> Color { Color::from_af32rgb(0.08, 242, 244, 248) }
 
 #[derive(PartialEq)]
-pub struct Sidebar;
+pub struct Header;
 
-impl Component for Sidebar {
+impl Component for Header {
     fn render(&self) -> impl IntoElement {
-        let intro = use_animation(|conf| {
-            conf.on_creation(OnCreation::Run);
-            AnimNum::new(0., 1.)
-                .time(SIDEBAR_INTRO_MS)
-                .ease(Ease::Out)
-                .function(Function::Cubic)
-        });
-        let eased = intro.get().value();
-        let slide = (1.0 - eased) * -SIDEBAR_WIDTH_PX;
-
         let route = use_route::<Route>();
         let stack = use_home_stack();
         let at_home = matches!(route, Route::Home {});
         let on_versions = route == Route::Clusters {}
             || (at_home && stack.is_some_and(|s| *s.on_versions.read()));
         let on_home_art = at_home && !stack.is_some_and(|s| *s.on_versions.read());
+        let root_size = Platform::get().current_window().root_size;
+        let compact = root_size.read().width < 1100.;
 
         rect()
-            .vertical()
-            .width(Size::px(SIDEBAR_WIDTH_PX))
-            .min_width(Size::px(SIDEBAR_WIDTH_PX))
-            .height(Size::fill())
-            // Above the home artwork's Relative layers so the art can never
-            // wash over the sidebar the way it did with the old top navbar's
-            // siblings
+            .horizontal()
+            .content(Content::Flex)
+            .cross_align(Alignment::Center)
+            .width(Size::fill())
+            .height(Size::px(HEADER_HEIGHT))
             .layer(Layer::OverlayLevel(2))
-            .background(sidebar_bg())
-            .border(
-                Border::new()
-                    .fill(sidebar_border())
-                    .width(1.)
-                    .alignment(BorderAlignment::Inner),
-            )
-            .padding(Gaps::new(14., SIDEBAR_PADDING_PX, SIDEBAR_PADDING_PX, SIDEBAR_PADDING_PX))
-            .spacing(4.)
-            .offset_x(slide)
-            .opacity(eased)
+            .background(Color::from_af32rgb(1., 18, 18, 22))
+            .border(crate::ui::border_all_color(1., Color::from_af32rgb(0.2, 200, 205, 215)))
+            .padding(Gaps::new_symmetric(0., 8.))
+            .spacing(3.)
             .child(
-                rect()
-                    .window_drag()
-                    .horizontal()
-                    .cross_align(Alignment::Center)
-                    .width(Size::fill())
-                    .height(Size::px(LOGO_BLOCK_HEIGHT_PX))
-                    .padding(Gaps::new_symmetric(0., 6.))
-                    .margin(Gaps::new(0., 0., 10., 0.))
-                    .child(theme::wordmark(174., 27., silver())),
+                rect().window_drag().horizontal().cross_align(Alignment::Center)
+                    .height(Size::fill())
+                    .padding(Gaps::new_symmetric(0., 4.))
+                    .child(if compact {
+                        Icon::new(IconType::IconLogo).size(28.).color(Color::WHITE).into_element()
+                    } else {
+                        theme::wordmark(145., 24., Color::WHITE)
+                    }),
             )
-            .child(SidebarNavLink {
-                active: on_home_art,
-                target: NavTarget::Home,
-                nav_label: t("oneclient.components.navbar.home"),
-            })
-            .child(SidebarNavLink {
-                active: on_versions,
-                target: NavTarget::Versions,
-                nav_label: t("oneclient.components.navbar.versions"),
-            })
-            .child(SidebarNavLink {
-                active: matches!(
-                    route,
-                    Route::Browser {
-                        pick_cluster: true,
-                        ..
-                    }
-                ),
+            .child(
+                rect().horizontal().content(Content::Flex).cross_align(Alignment::Center)
+                    .width(Size::flex(1.)).max_width(Size::px(440.))
+                    .child(HeaderNavLink { active: on_home_art, target: NavTarget::Home,
+                nav_label: t("oneclient.components.navbar.home") })
+                    .child(HeaderNavLink { active: on_versions, target: NavTarget::Versions,
+                nav_label: t("oneclient.components.navbar.versions") })
+                    .child(HeaderNavLink {
+                active: matches!(route, Route::Browser { pick_cluster: true, .. }),
                 target: NavTarget::Route(browse_target()),
-                nav_label: t("oneclient.components.navbar.browse"),
-            })
-            .child(SidebarNavLink {
-                active: route == Route::Wardrobe {},
+                nav_label: t("oneclient.components.navbar.browse") })
+                    .child(HeaderNavLink { active: route == Route::Wardrobe {},
                 target: NavTarget::Route(Route::Wardrobe {}),
-                nav_label: t("oneclient.components.navbar.wardrobe"),
-            })
-            .child(rect().expanded())
-            .child(
-                rect()
-                    .width(Size::fill())
-                    .height(Size::px(1.))
-                    .background(sidebar_border())
-                    .margin(Gaps::new_symmetric(8., 0.)),
+                nav_label: t("oneclient.components.navbar.wardrobe") })
             )
-            .child(SidebarBottom)
+            .child(rect().window_drag().width(Size::flex(0.2)).height(Size::fill()))
+            .child(HeaderUtilities { compact })
+            .child(super::header_window_controls())
     }
 }
 
@@ -169,13 +104,13 @@ enum NavTarget {
 }
 
 #[derive(PartialEq)]
-struct SidebarNavLink {
+struct HeaderNavLink {
     active: bool,
     target: NavTarget,
     nav_label: &'static str,
 }
 
-impl Component for SidebarNavLink {
+impl Component for HeaderNavLink {
     fn render(&self) -> impl IntoElement {
         let mut hovering = use_state(|| false);
         let a11y_id = use_a11y();
@@ -198,9 +133,10 @@ impl Component for SidebarNavLink {
         rect()
             .horizontal()
             .cross_align(Alignment::Center)
-            .width(Size::fill())
-            .height(Size::px(NAV_ROW_HEIGHT_PX))
-            .padding(Gaps::new(0., 12., 0., 16.))
+            .width(Size::flex(1.))
+            .height(Size::px(36.))
+            .overflow(Overflow::Clip)
+            .padding(Gaps::new_symmetric(0., 7.))
             .corner_radius(rounded(10.))
             .background(background)
             .a11y_id(a11y_id)
@@ -240,7 +176,10 @@ impl Component for SidebarNavLink {
             .child(
                 label()
                     .text(nav_label)
-                    .font_size(text_size(15.))
+                    .width(Size::fill())
+                    .max_lines(1)
+                    .text_overflow(TextOverflow::Ellipsis)
+                    .font_size(text_size(13.))
                     .font_weight(if active {
                         FontWeight::MEDIUM
                     } else {
@@ -252,13 +191,20 @@ impl Component for SidebarNavLink {
 }
 
 #[derive(PartialEq)]
-struct SidebarBottom;
+struct HeaderUtilities {
+    compact: bool,
+}
 
-impl Component for SidebarBottom {
+impl Component for HeaderUtilities {
     fn render(&self) -> impl IntoElement {
         let dispatch = use_dispatch();
         let current_account = use_current_account();
-        let unread = use_notifications_snapshot().unread_count();
+        let notifications = use_notifications_snapshot();
+        let unread = notifications.unread_count();
+        let tasks_active = notifications
+            .inbox
+            .iter()
+            .any(|entry| entry.is_loading && entry.progress.is_some());
         let unread_chats = use_chat_unread();
         let chat_allowed = use_chat_allowed();
 
@@ -297,47 +243,23 @@ impl Component for SidebarBottom {
         };
 
         rect()
-            .vertical()
-            .width(Size::fill())
-            .spacing(6.)
-            .child(ProfileCard {
-                avatar_uuid,
-                username,
-                subtitle,
-            })
-            .child(SettingsRow)
-            .child(
-                rect()
-                    .horizontal()
-                    .width(Size::fill())
-                    .cross_align(Alignment::Center)
-                    .spacing(6.)
-                    .child(rect().expanded())
-                    .maybe_child(chat_allowed.then(|| {
-                        super::navbar_button(Some(silver()))
-                            .tooltip(t("oneclient.components.navbar.social"))
-                            .enabled(has_account)
-                            .child(social_icon(unread_chats))
-                            .on_press(toggle_social)
-                            .into_element()
-                    }))
-                    .child(
-                        super::navbar_button(Some(silver()))
-                            .tooltip(t("oneclient.components.navbar.notifications"))
-                            .child(notification_bell(unread))
-                            .on_press(open_notifications),
-                    ),
-            )
-            .child(
-                rect()
-                    .horizontal()
-                    .width(Size::fill())
-                    .main_align(Alignment::End)
-                    .child(super::window_controls_with(
-                        Some(silver()),
-                        super::close_launcher,
-                    )),
-            )
+            .horizontal()
+            .cross_align(Alignment::Center)
+            .spacing(2.)
+            .child(ProfileCard { avatar_uuid, username, subtitle, compact: self.compact })
+            .child(super::navbar_button(Some(silver()))
+                .tooltip(t("oneclient.components.control_center.settings"))
+                .child(Icon::new(IconType::Settings02).size(18.))
+                .on_press(|_| { let _ = RouterContext::get().push(Route::SettingsLauncher {}); }))
+            .child(super::navbar_button(Some(silver()))
+                .tooltip(t("oneclient.components.navbar.social"))
+                .enabled(chat_allowed && has_account)
+                .child(social_icon(unread_chats))
+                .on_press(toggle_social))
+            .child(super::navbar_button(Some(silver()))
+                .tooltip(t("oneclient.components.navbar.notifications"))
+                .child(notification_bell(unread, tasks_active))
+                .on_press(open_notifications))
     }
 }
 
@@ -348,20 +270,20 @@ struct ProfileCard {
     avatar_uuid: String,
     username: String,
     subtitle: &'static str,
+    compact: bool,
 }
 
 impl Component for ProfileCard {
     fn render(&self) -> impl IntoElement {
         let mut hovering = use_state(|| false);
         let dispatch = use_dispatch();
-        let uuid = self.avatar_uuid.clone();
+        let a11y_id = use_a11y();
 
         rect()
             .horizontal()
-            .width(Size::fill())
             .cross_align(Alignment::Center)
-            .spacing(10.)
-            .padding(Gaps::new_symmetric(8., 10.))
+            .spacing(6.)
+            .padding(Gaps::new_symmetric(4., 5.))
             .corner_radius(rounded(12.))
             .background(if hovering() {
                 hover_bg()
@@ -369,19 +291,21 @@ impl Component for ProfileCard {
                 Color::TRANSPARENT
             })
             .cursor(CursorIcon::Pointer)
+            .a11y_id(a11y_id).a11y_focusable(true).a11y_role(AccessibilityRole::Button)
             .on_press(move |_| dispatch.toggle_control_center())
             .on_pointer_over(move |_| hovering.set(true))
             .on_pointer_out(move |_| hovering.set(false))
-            .child(Avatar::new(uuid).width(Size::px(34.)).height(Size::px(34.)))
+            .child(Avatar::new(self.avatar_uuid.clone()).width(Size::px(30.)).height(Size::px(30.)))
             .child(
                 rect()
                     .vertical()
-                    .width(Size::flex(1.))
+                    .width(Size::px(if self.compact { 76. } else { 105. }))
                     .spacing(1.)
                     .child(
                         label()
                             .text(self.username.clone())
-                            .font_size(text_size(13.))
+                            .font_size(text_size(12.))
+                            .text_overflow(TextOverflow::Ellipsis)
                             .font_weight(FontWeight::MEDIUM)
                             .max_lines(1)
                             .color(silver()),
@@ -389,56 +313,17 @@ impl Component for ProfileCard {
                     .child(
                         label()
                             .text(self.subtitle.to_string())
-                            .font_size(text_size(11.))
+                            .font_size(text_size(10.))
                             .max_lines(1)
-                            .color(silver_dim(0.55)),
+                            .text_overflow(TextOverflow::Ellipsis)
+                            .color(silver_dim(0.7)),
                     ),
             )
-            .child(
+            .maybe_child((!self.compact).then(||
                 Icon::new(IconType::ChevronRight)
                     .size(14.)
-                    .color(silver_dim(0.6)),
-            )
-    }
-}
-
-/// Settings gear row: jumps straight into the launcher settings shell
-#[derive(PartialEq)]
-struct SettingsRow;
-
-impl Component for SettingsRow {
-    fn render(&self) -> impl IntoElement {
-        let mut hovering = use_state(|| false);
-
-        rect()
-            .horizontal()
-            .width(Size::fill())
-            .cross_align(Alignment::Center)
-            .spacing(10.)
-            .padding(Gaps::new_symmetric(9., 12.))
-            .corner_radius(rounded(10.))
-            .background(if hovering() {
-                hover_bg()
-            } else {
-                Color::TRANSPARENT
-            })
-            .cursor(CursorIcon::Pointer)
-            .on_press(move |_| {
-                let _ = RouterContext::get().push(Route::SettingsLauncher {});
-            })
-            .on_pointer_over(move |_| hovering.set(true))
-            .on_pointer_out(move |_| hovering.set(false))
-            .child(
-                Icon::new(IconType::Settings02)
-                    .size(17.)
-                    .color(silver()),
-            )
-            .child(
-                label()
-                    .text(t("oneclient.components.control_center.settings"))
-                    .font_size(text_size(14.))
-                    .color(silver()),
-            )
+                    .color(silver_dim(0.6)).into_element(),
+            ))
     }
 }
 
@@ -459,11 +344,20 @@ fn social_icon(unread: bool) -> impl IntoElement {
         }))
 }
 
-fn notification_bell(unread: usize) -> impl IntoElement {
+fn notification_bell(unread: usize, tasks_active: bool) -> impl IntoElement {
     rect()
         .width(Size::px(20.))
         .height(Size::px(20.))
         .child(Icon::new(IconType::Bell01).size(20.))
+        .maybe_child(tasks_active.then(|| {
+            rect()
+                .position(Position::new_absolute().bottom(-2.).left(-2.))
+                .width(Size::px(7.)).height(Size::px(7.))
+                .corner_radius(rounded(4.))
+                .background(active_red())
+                .layer(Layer::Relative(3))
+                .into_element()
+        }))
         .maybe_child((unread > 0).then(|| {
             rect()
                 .position(Position::new_absolute().top(-4.).right(-4.))

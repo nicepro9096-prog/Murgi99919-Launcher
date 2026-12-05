@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 use freya::prelude::*;
 
 use crate::components::{
-    ActiveClusterPanel, HomeStack, RecentsRow, WheelEdgeChain, normalize_wheel_delta,
+    ActiveClusterPanel, HomeStack, LobbyHeroChip, RecentsRow, WheelEdgeChain, normalize_wheel_delta,
 };
 use crate::hooks::use_overlay_claims;
 use crate::motion::use_animations_enabled;
@@ -346,18 +346,22 @@ fn home_page(show: bool) -> Element {
         .height(Size::percent(50.))
         .content(Content::Flex)
         .overflow(Overflow::Clip)
-        .padding(theme::HOME_PADDING_PX)
-        .main_align(Alignment::Center)
+        .padding(Gaps::new(16., 32., 38., 32.))
+        .main_align(Alignment::End)
         .maybe(show, |page| {
             page.child(
                 rect()
                     .vertical()
                     .width(Size::fill())
-                    .height(Size::flex(1.0))
-                    .main_align(Alignment::Center)
-                    .child(ActiveClusterPanel),
+                    .spacing(12.)
+                    .padding(Gaps::new_all(16.))
+                    .corner_radius(theme::rounded(18.))
+                    .background(Color::from_af32rgb(0.88, 18, 18, 22))
+                    .border(crate::ui::border_all_color(1., Color::from_af32rgb(0.22, 242, 244, 248)))
+                    .child(ActiveClusterPanel)
+                    .child(LobbyHeroChip)
+                    .child(RecentsRow),
             )
-            .child(RecentsRow)
         })
         .into_element()
 }
