@@ -452,6 +452,21 @@ impl Actions {
         }
     }
 
+    /// Create the launcher shortcut without blocking the UI.
+    #[cfg(target_os = "windows")]
+    pub fn create_desktop_shortcut(&self) {
+        let actions = self.clone();
+        spawn_global(async move {
+            let result = crate::launcher::off_ui_blocking(crate::shortcut::create_desktop_shortcut).await;
+            match result {
+                Ok(path) => actions.notify(t("oneclient.settings.launcher.shortcut.ready"))
+                    .body(path.display().to_string()).toast_only().send(),
+                Err(error) => actions.notify(t("oneclient.settings.launcher.shortcut.failed"))
+                    .body(error.to_string()).error().toast_only().send(),
+            }
+        });
+    }
+
     /// Local welcome text, deliberately stored with launcher settings only.
     pub fn set_custom_welcome(&self, text: String) {
         let text = text.trim().chars().take(160).collect::<String>();

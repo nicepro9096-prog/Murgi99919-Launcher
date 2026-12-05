@@ -407,5 +407,10 @@
   "oneclient.ui.relative_time.hours": "%s ঘণ্টা আগে",
   "oneclient.ui.relative_time.just_now": "এইমাত্র",
   "oneclient.ui.relative_time.minutes": "%s মিনিট আগে",
-  "oneclient.components.navbar.restore": "উইন্ডো আগের আকারে ফেরান"
+  "oneclient.components.navbar.restore": "উইন্ডো আগের আকারে ফেরান",
+  "oneclient.settings.launcher.shortcut.button": "ডেস্কটপ শর্টকাট তৈরি করুন",
+  "oneclient.settings.launcher.shortcut.description": "ডেস্কটপে Murgi Client-এর শর্টকাট তৈরি করুন। আগে থেকে থাকা ফাইল অপরিবর্তিত থাকবে।",
+  "oneclient.settings.launcher.shortcut.failed": "ডেস্কটপ শর্টকাট তৈরি করা যায়নি",
+  "oneclient.settings.launcher.shortcut.ready": "ডেস্কটপ শর্টকাট তৈরি হয়েছে অথবা আগে থেকেই আছে",
+  "oneclient.settings.launcher.shortcut.title": "ডেস্কটপ শর্টকাট"
 }

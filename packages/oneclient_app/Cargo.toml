@@ -137,6 +137,8 @@ digest-algorithm = "sha256"
 timestamp-url = "https://digicert.com"
 
 [package.metadata.packager.nsis]
+template = "distribution/windows/installer.nsi"
+installer-icon = "icons/icon.ico"
 preinstall-section = """
 Section "-OneClientWaitForExit"
   ; The updater starts this installer unattended and then quits. The packager's own
@@ -149,21 +151,25 @@ Section "-OneClientWaitForExit"
     oneclient_wait:
       nsis_tauri_utils::FindProcess "${MAINBINARYNAME}.exe"
       Pop $R0
+      nsis_tauri_utils::FindProcess "oneclient_app.exe"
+      Pop $R2
       ${If} $R0 = 0
-      ${AndIf} $R1 < 40
+      ${OrIf} $R2 = 0
+        ${If} $R1 >= 40
+          Goto oneclient_wait_done
+        ${EndIf}
         IntOp $R1 $R1 + 1
         Sleep 250
         Goto oneclient_wait
       ${EndIf}
+    oneclient_wait_done:
   ${EndIf}
 SectionEnd
 
 Section "-OneClientTauriMigration"
-  ; Stale Tauri root start-menu shortcut (this build only writes the sub-folder one).
-  Delete "$SMPROGRAMS\\${PRODUCTNAME}.lnk"
-  ; Old Tauri main binary (renamed OneClient.exe -> oneclient_app.exe). Locked while
-  ; the outdated app is running during an auto-update, so fall back to reboot removal.
+  ; Remove previous executable names on upgrade, deferring locked files until reboot.
   Delete /REBOOTOK "$INSTDIR\\OneClient.exe"
+  Delete /REBOOTOK "$INSTDIR\\oneclient_app.exe"
 SectionEnd
 
 ; >>> VC_REDIST_SECTION >>>

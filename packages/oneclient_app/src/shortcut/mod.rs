@@ -4,6 +4,8 @@ mod linux;
 mod macos;
 #[cfg(windows)]
 mod windows;
+#[cfg(windows)]
+pub use windows::{create_desktop_shortcut, spawn_first_launch_shortcuts};
 
 #[cfg(all(unix, not(target_os = "macos")))]
 use linux as imp;

@@ -102,10 +102,25 @@ impl Component for SettingsLauncher {
             })
             .text(t("oneclient.settings.launcher.terms.review"));
 
+        #[cfg(target_os = "windows")]
+        let shortcut = {
+            let dispatch = use_dispatch();
+            Some(settings_row(
+                IconType::Link03,
+                t("oneclient.settings.launcher.shortcut.title"),
+                t("oneclient.settings.launcher.shortcut.description"),
+                Button::new().secondary().small().text(t("oneclient.settings.launcher.shortcut.button"))
+                    .on_press(move |_| dispatch.create_desktop_shortcut()),
+            ).into_element())
+        };
+        #[cfg(not(target_os = "windows"))]
+        let shortcut = None::<Element>;
+
         settings_page()
             .child(section_header(t(
                 "oneclient.settings.launcher.section.general",
             )))
+            .maybe_child(shortcut)
             .child(settings_row(
                 IconType::Link03,
                 t("oneclient.settings.launcher.discord_rpc.title"),

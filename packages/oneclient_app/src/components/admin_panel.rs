@@ -156,6 +156,15 @@ impl Component for AdminContent {
         let clear_welcome = dispatch.clone();
         let reset_ui = dispatch.clone();
 
+        #[cfg(target_os = "windows")]
+        let desktop_shortcut = {
+            let action = dispatch.clone();
+            Some(Button::new().secondary().text(crate::i18n::t("oneclient.settings.launcher.shortcut.button"))
+                .on_press(move |_| action.create_desktop_shortcut()).into_element())
+        };
+        #[cfg(not(target_os = "windows"))]
+        let desktop_shortcut = None::<Element>;
+
         let body = ScrollArea::new()
             .width(Size::fill())
             .height(Size::flex(1.))
@@ -285,6 +294,7 @@ impl Component for AdminContent {
                 })))
             .child(note("Force kill stops the selected running game immediately; unsaved data may be lost. Reattached games require a verified process identity."))
             .child(heading("Local tools"))
+            .append_children(desktop_shortcut)
             .child(row()
                 .child(Button::new().secondary().enabled(game_dir.is_some()).text("Open game folder").on_press(move |_| {
                     if let Some(path) = &game_dir { crate::platform::open_path(&path.to_string_lossy()); }
