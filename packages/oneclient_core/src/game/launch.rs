@@ -432,6 +432,28 @@ async fn start(
         }
     }
 
+    // The upstream PolyPlus JAR is not ours to rewrite. Only translatable
+    // labels are covered by our version-specific resource pack.
+    let mut brand_pack = false;
+    if cluster.mc_loader == GameLoader::Fabric && mc_version == "1.21.11" {
+        for jar in cluster_mods(&state.services, cluster_id).await {
+            if jar.enabled && jar_mod_id(&state.services, &jar.hash).await
+                .is_some_and(|id| id.id == "polyplus")
+            {
+                brand_pack = true;
+                break;
+            }
+        }
+    }
+    let branding = if brand_pack {
+        crate::game::brand_override::install(&cwd).await
+    } else {
+        crate::game::brand_override::disable(&cwd).await
+    };
+    if let Err(error) = branding {
+        tracing::warn!(cluster_id, %error, "could not update Murgi language overrides");
+    }
+
     if !dedicated {
         crate::game::link_cluster_logs(&cluster, &cwd).await;
     }

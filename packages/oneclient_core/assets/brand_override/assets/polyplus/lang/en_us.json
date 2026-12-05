@@ -1,0 +1,9 @@
+{
+  "polyplus.mainmenu.switchToOneClient": "Murgi Client Menu",
+  "polyplus.mainmenu.oneClientUnavailable": "The Murgi Client Menu couldn't start. Restart the game to try again; the reason is in latest.log.",
+  "polyplus.options.oneclient": "Murgi Client settings",
+  "polyplus.mmc.debugifyNote": "Murgi Client note: some Debugify features are automatically disabled for safer play.",
+  "polyplus.signIn.paused": "Minecraft is limiting sign-ins right now. MurgiPlus will try again soon.",
+  "polyplus.signIn.stopped": "Minecraft is still limiting sign-ins, so MurgiPlus stopped trying. Wait a few minutes, then press Try again in Socials.",
+  "polyplus.controller.category": "MurgiPlus"
+}

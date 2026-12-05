@@ -2678,6 +2678,14 @@ async fn import_from_dir(
         if known.contains(name) {
             continue;
         }
+        // The launcher-generated pack is not manually installed user content.
+        // A different file at the same name is still imported normally.
+        if content_type == ContentType::ResourcePack
+            && name == crate::game::brand_override::NAME
+            && crate::game::brand_override::is_ours(&path).await
+        {
+            continue;
+        }
 
         let relative = manifest::entry_path(content_type.folder_name(), name);
         if manifest.is_some_and(|m| m.contains(&relative)) {
