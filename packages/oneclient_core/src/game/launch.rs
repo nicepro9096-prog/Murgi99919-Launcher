@@ -678,7 +678,7 @@ async fn start(
         crash_watch.clone(),
     );
 
-    let (kill_tx, kill_rx) = tokio::sync::oneshot::channel::<()>();
+    let (kill_tx, kill_rx) = tokio::sync::oneshot::channel::<bool>();
     state.games.register_kill(cluster_id, kill_tx);
 
     let state = Arc::clone(state);
@@ -687,7 +687,15 @@ async fn start(
         let cluster = cluster;
         let (status, stopped) = tokio::select! {
             status = child.wait() => (status, false),
-            _ = kill_rx => (stop_child(&mut child).await, true),
+            requested = kill_rx => {
+                let status = if requested.unwrap_or(false) {
+                    let _ = child.start_kill();
+                    child.wait().await
+                } else {
+                    stop_child(&mut child).await
+                };
+                (status, true)
+            },
         };
 
         tail.stop().await;

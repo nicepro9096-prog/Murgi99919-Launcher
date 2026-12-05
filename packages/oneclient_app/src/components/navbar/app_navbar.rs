@@ -261,6 +261,9 @@ impl Component for HeaderUtilities {
             .is_none_or(|account| account.is_some_and(|account| account.is_microsoft()));
 
         let account = try_default_account(&current_account);
+        let admin = crate::components::use_admin_data();
+        let badge = account.as_ref().and_then(|account| admin.read().badges.get(&account.id.to_string()).cloned())
+            .or_else(|| mock_badge.then(|| "TEST".to_string()));
         let avatar_uuid = account
             .as_ref()
             .map(|account| account.id.to_string())
@@ -295,7 +298,7 @@ impl Component for HeaderUtilities {
             .horizontal()
             .cross_align(Alignment::Center)
             .spacing(2.)
-            .child(ProfileCard { avatar_uuid, username, subtitle, compact: self.compact, mock_badge })
+            .child(ProfileCard { avatar_uuid, username, subtitle, compact: self.compact, badge })
             .child(super::navbar_button(Some(silver()))
                 .tooltip(t("oneclient.components.control_center.settings"))
                 .child(Icon::new(IconType::Settings02).size(18.))
@@ -320,7 +323,7 @@ struct ProfileCard {
     username: String,
     subtitle: &'static str,
     compact: bool,
-    mock_badge: bool,
+    badge: Option<String>,
 }
 
 impl Component for ProfileCard {
@@ -369,8 +372,8 @@ impl Component for ProfileCard {
                             .color(silver_dim(0.7)),
                     ),
             )
-            .maybe_child(self.mock_badge.then(|| {
-                label().text("TEST").font_size(text_size(9.))
+            .maybe_child(self.badge.clone().map(|badge| {
+                label().text(badge).font_size(text_size(9.))
                     .font_weight(FontWeight::BOLD).color(active_red()).into_element()
             }))
             .maybe_child((!self.compact).then(||

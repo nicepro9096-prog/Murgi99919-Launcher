@@ -11,6 +11,7 @@ use crate::components::{Button, LogViewer, OverlayPopup, ScrollArea, TextInput, 
 use crate::hooks::{
     mutation_error, mutation_is_running, invalidate_auth_queries, use_active_cluster_id,
     use_dispatch, use_game_snapshot, use_settings_snapshot, use_storage_action, StorageAction,
+    use_current_account, try_default_account, use_clusters, settled_or_loading,
 };
 use crate::theme::{rounded, text_size};
 use crate::Route;
@@ -98,10 +99,17 @@ struct AdminContent {
 impl Component for AdminContent {
     fn render(&self) -> impl IntoElement {
         let dispatch = use_dispatch();
+        let admin_state = crate::components::use_admin_data();
+        let admin = admin_state.read().clone();
+        let current_account = try_default_account(&use_current_account());
+        let account_id = current_account.as_ref().map(|account| account.id.to_string());
+        let mut version = use_state({ let value = admin.display_version.clone(); move || value });
+        let mut announcement_title = use_state({ let value = admin.announcement_title.clone(); move || value });
+        let mut announcement_message = use_state({ let value = admin.announcement_message.clone(); move || value });
         let settings = use_settings_snapshot().settings;
         let account_add = use_mutation(Mutation::new(CreateAndSwitchOffline));
         let name = use_state(String::new);
-        let welcome = use_state({
+        let mut welcome = use_state({
             let value = settings.custom_welcome.clone().unwrap_or_default();
             move || value
         });
@@ -116,21 +124,36 @@ impl Component for AdminContent {
         let clean_cache = use_storage_action();
         let cache_busy = mutation_is_running(&clean_cache);
         let mut reset_confirm = use_state(|| false);
+        let mut reset_admin_confirm = use_state(|| false);
         let mut mock_badge = use_mock_badge();
         let mut open = self.open;
 
         let account_error = mutation_err_text(&account_add);
         let account_busy = mutation_is_running(&account_add);
         let game = use_game_snapshot();
-        let active_id = *use_active_cluster_id().read();
-        let active = active_id.is_some_and(|id| game.stage(id).is_some());
+        let selected_id = *use_active_cluster_id().read();
+        let active_id = selected_id.filter(|id| game.is_running(*id))
+            .or_else(|| game.running_clusters().next()).or(selected_id);
+        let game_dir = settled_or_loading(&use_clusters()).unwrap_or_default().into_iter()
+            .find(|cluster| Some(cluster.id) == active_id).and_then(|cluster| cluster.game_dir().ok());
+        let active = active_id.is_some_and(|id| game.is_running(id));
         let lines = active_id.map(|id| game.logs_for(id)).unwrap_or_else(|| Arc::new(Vec::new()));
+        let mut clear_at = use_state(|| None::<(i64, Arc<str>, usize)>);
+        let marker = clear_at.read().clone();
+        let skip = marker.as_ref().and_then(|(id, first, count)| {
+            (Some(*id) == active_id && lines.first().is_some_and(|line| Arc::ptr_eq(line, first)))
+                .then_some((*count).min(lines.len()))
+        }).unwrap_or(0);
+        let raw_line_count = lines.len();
+        let raw_first = lines.first().cloned();
+        let lines = Arc::new(lines[skip..].to_vec());
         let copy_lines = lines.clone();
-        let kill = dispatch.clone();
         let set_memory = dispatch.clone();
         let set_flags = dispatch.clone();
-        let reset_flags = dispatch.clone();
+        let toggle_flags = dispatch.clone();
+        let performance_enabled = g1gc_position(&flags.read()).is_some();
         let set_welcome = dispatch.clone();
+        let clear_welcome = dispatch.clone();
         let reset_ui = dispatch.clone();
 
         let body = ScrollArea::new()
@@ -138,6 +161,36 @@ impl Component for AdminContent {
             .height(Size::flex(1.))
             .spacing(12.)
             .scrollbar_gutter(true)
+            .append_children(admin.persistence_error.clone().map(note))
+            .child(heading("Live changelog manager"))
+            .child(ChangelogManager)
+            .child(row()
+                .child(TextInput::new(version).width(Size::flex(1.)).placeholder("Displayed client version"))
+                .child(Button::new().secondary().text("Update displayed version").on_press(move |_| {
+                    let value = version.peek().trim().trim_start_matches('v').chars().take(64).collect::<String>();
+                    if !value.is_empty() { crate::components::update_admin(admin_state, |data| data.display_version = value); }
+                })))
+            .child(note("Displayed version is cosmetic; it does not change the installed binary."))
+            .child(heading("Client & UI"))
+            .child(Button::new().secondary().text(if admin.wardrobe_preview { "Wardrobe: Experimental Preview" } else { "Wardrobe: Coming Soon" })
+                .on_press(move |_| crate::components::update_admin(admin_state, |data| data.wardrobe_preview = !data.wardrobe_preview)))
+            .child(Button::new().secondary().text(if admin.debug_hud { "Debug HUD: On" } else { "Debug HUD: Off" })
+                .on_press(move |_| crate::components::update_admin(admin_state, |data| data.debug_hud = !data.debug_hud)))
+            .child(note("The performance overlay displays launcher FPS and GPU cache; it does not report game FPS."))
+            .child(row()
+                .child(TextInput::new(announcement_title).width(Size::flex(1.)).placeholder("Announcement title"))
+                .child(TextInput::new(announcement_message).width(Size::flex(1.)).placeholder("Announcement message")))
+            .child(row()
+                .child(Button::new().secondary().text("Set announcement").on_press(move |_| {
+                    let title = announcement_title.peek().trim().chars().take(120).collect();
+                    let message = announcement_message.peek().trim().chars().take(500).collect();
+                    crate::components::update_admin(admin_state, |data| { data.announcement_title = title; data.announcement_message = message; });
+                }))
+                .child(Button::new().secondary().text("Clear announcement").on_press(move |_| {
+                    crate::components::update_admin(admin_state, |data| { data.announcement_title.clear(); data.announcement_message.clear(); });
+                    announcement_title.set(String::new());
+                    announcement_message.set(String::new());
+                })))
             .child(heading("Account"))
             .child(row()
                 .child(TextInput::new(name).width(Size::flex(1.)).placeholder("Offline username"))
@@ -159,8 +212,27 @@ impl Component for AdminContent {
                     mock_badge.set(next);
                 }))
             .child(note("The TEST badge is visual only and does not change account authentication."))
+            .child(row().children(["OWNER", "ADMIN", "DEV", "VIP", "Clear badge"].into_iter().map(|badge| {
+                let id = account_id.clone();
+                Button::new().secondary().enabled(id.is_some()).text(badge).on_press(move |_| {
+                    if let Some(id) = id.clone() {
+                        crate::components::update_admin(admin_state, |data| {
+                            if badge == "Clear badge" { data.badges.remove(&id); }
+                            else { data.badges.insert(id, badge.to_string()); }
+                        });
+                    }
+                }).into_element()
+            })))
+            .child(note("Staff badges are local decorations, not real ranks or permissions."))
             .append_children(account_error.map(note))
             .child(heading("JVM & memory"))
+            .child(row().children([2048u32, 4096, 8192, 12288].into_iter().map(|mb| {
+                let dispatch = dispatch.clone();
+                Button::new().secondary().enabled(mb <= crate::utils::total_ram_mb())
+                    .text(format!("{} GB", mb / 1024)).on_press(move |_| {
+                        dispatch.update_global_profile(ProfileUpdate { mem_max: Patch::Set(mb), ..Default::default() });
+                    }).into_element()
+            })))
             .child(row()
                 .child(memory_field(memory, "Default", oneclient_common::default_mem_max()))
                 .child(Button::new().secondary().text("Apply RAM").on_press(move |_| {
@@ -181,14 +253,14 @@ impl Component for AdminContent {
                     let launch_args = if value.is_empty() { Patch::Clear } else { Patch::Set(value) };
                     set_flags.update_global_profile(ProfileUpdate { launch_args, ..Default::default() });
                 }))
-                .child(Button::new().secondary().text("G1GC preset").on_press(move |_| {
-                    flags.set("-XX:+UseG1GC".to_string());
-                    reset_flags.update_global_profile(ProfileUpdate {
-                        launch_args: Patch::Set("-XX:+UseG1GC".to_string()),
-                        ..Default::default()
-                    });
+                .child(Button::new().secondary().text(if performance_enabled { "Disable G1GC" } else { "Enable G1GC" }).on_press(move |_| {
+                    let current = flags.peek().clone();
+                    let next = toggle_g1gc(&current);
+                    let launch_args = if next.is_empty() { Patch::Clear } else { Patch::Set(next.clone()) };
+                    flags.set(next);
+                    toggle_flags.update_global_profile(ProfileUpdate { launch_args, ..Default::default() });
                 })))
-            .child(note("RAM uses MB. The G1GC preset replaces custom JVM flags; results vary by system."))
+            .child(note("RAM and JVM flags apply to future launches using global settings; instance overrides take precedence. G1GC benefits vary by system."))
             .child(heading("Live game logs"))
             .child(rect().width(Size::fill()).height(Size::px(160.))
                 .child(LogViewer::new("Selected instance", lines).streaming(active)))
@@ -199,23 +271,32 @@ impl Component for AdminContent {
                         tracing::warn!("clipboard copy failed: {error:?}");
                     }
                 }))
-                .child(Button::new().danger().enabled(active).text("Stop game").on_press(move |_| {
-                    if let Some(id) = active_id { kill.kill_cluster(id); }
+                .child(Button::new().secondary().enabled(active_id.is_some()).text("Clear view").on_press(move |_| {
+                    if let (Some(id), Some(first)) = (active_id, raw_first.clone()) { clear_at.set(Some((id, first, raw_line_count))); }
                 }))
-                .child(Button::new().secondary().text("Launcher logs folder").on_press(|_| {
-                    if let Ok(path) = oneclient_common::paths::logs_dir() {
-                        crate::platform::open_path(&path.to_string_lossy());
+                .child(Button::new().danger().enabled(active).text("Force kill game").on_press(move |_| {
+                    if let (Some(id), Ok(state)) = (active_id, crate::launcher::state()) {
+                        if !state.games.force_kill(id) { tracing::warn!(id, "game has no tracked process to force-stop"); }
                     }
                 })))
-            .child(note("Stop requests a graceful shutdown, with a forced fallback if needed."))
+            .child(row()
+                .child(Button::new().secondary().text("Launcher console").on_press(|_| {
+                    crate::view::console::open_log_console();
+                })))
+            .child(note("Force kill stops the selected running game immediately; unsaved data may be lost. Reattached games require a verified process identity."))
             .child(heading("Local tools"))
             .child(row()
+                .child(Button::new().secondary().enabled(game_dir.is_some()).text("Open game folder").on_press(move |_| {
+                    if let Some(path) = &game_dir { crate::platform::open_path(&path.to_string_lossy()); }
+                }))
                 .child(Button::new().secondary().text("Open data folder").on_press(|_| {
                     if let Ok(path) = oneclient_common::paths::data_dir() {
                         crate::platform::open_path(&path.to_string_lossy());
                     }
                 }))
-                .child(Button::new().secondary().enabled(!cache_busy).text("Clean unused mods").on_press(move |_| {
+            )
+            .child(row()
+                .child(Button::new().secondary().enabled(!cache_busy).text("Clear unused cache").on_press(move |_| {
                     clean_cache.mutate(StorageAction::CleanUnreferencedCache);
                 }))
                 .child(Button::new().secondary().text("Storage & caches").on_press(move |_| {
@@ -231,7 +312,23 @@ impl Component for AdminContent {
                             reset_confirm.set(true);
                         }
                     })))
+            .child(note("Cache cleanup removes unreferenced package files, not installed mods or game assets."))
             .append_children(mutation_error(&clean_cache).map(note))
+            .child(Button::new().danger().text(if *reset_admin_confirm.read() { "Confirm reset all admin overrides" } else { "Reset all admin overrides" }).on_press(move |_| {
+                if *reset_admin_confirm.peek() {
+                    crate::components::update_admin(admin_state, |data| *data = crate::components::AdminData::default());
+                    clear_welcome.set_custom_welcome(String::new());
+                    mock_badge.set(false);
+                    announcement_title.set(String::new());
+                    announcement_message.set(String::new());
+                    version.set(env!("CARGO_PKG_VERSION").to_string());
+                    welcome.set(String::new());
+                    reset_admin_confirm.set(false);
+                } else {
+                    reset_admin_confirm.set(true);
+                }
+            }))
+            .child(note("Reset restores local admin overrides and release notes; account and game settings are not deleted."))
             .child(heading("Home message"))
             .child(row()
                 .child(TextInput::new(welcome).width(Size::flex(1.)).placeholder("Optional local welcome message"))
@@ -259,6 +356,40 @@ impl Component for AdminContent {
     }
 }
 
+const G1GC_FLAG: &str = "-XX:+UseG1GC";
+
+// Only match standalone, unquoted flags; preserve all other argument text.
+fn g1gc_position(flags: &str) -> Option<usize> {
+    let mut quote = None;
+    let mut escaped = false;
+    for (index, ch) in flags.char_indices() {
+        if escaped { escaped = false; continue; }
+        if ch == '\\' { escaped = true; continue; }
+        if let Some(delimiter) = quote {
+            if ch == delimiter { quote = None; }
+            continue;
+        }
+        if ch == '\'' || ch == '"' { quote = Some(ch); continue; }
+        if flags[index..].starts_with(G1GC_FLAG)
+            && flags[..index].chars().next_back().is_none_or(char::is_whitespace)
+            && flags[index + G1GC_FLAG.len()..].chars().next().is_none_or(char::is_whitespace)
+        {
+            return Some(index);
+        }
+    }
+    None
+}
+
+fn toggle_g1gc(flags: &str) -> String {
+    if let Some(index) = g1gc_position(flags) {
+        format!("{}{}", &flags[..index], &flags[index + G1GC_FLAG.len()..]).trim().to_string()
+    } else if flags.trim().is_empty() {
+        G1GC_FLAG.to_string()
+    } else {
+        format!("{} {G1GC_FLAG}", flags.trim())
+    }
+}
+
 fn row() -> Rect {
     rect().horizontal().content(Content::Flex).width(Size::fill()).cross_align(Alignment::Center).spacing(8.)
 }
@@ -283,5 +414,90 @@ where
         MutationStateData::Settled { res: Err(error), .. }
         | MutationStateData::Loading { res: Some(Err(error)) } => Some(error.to_string()),
         _ => None,
+    }
+}
+
+#[derive(PartialEq)]
+struct ChangelogManager;
+
+impl Component for ChangelogManager {
+    fn render(&self) -> impl IntoElement {
+        let data = crate::components::use_admin_data();
+        let releases = data.read().releases.clone();
+        let mut version = use_state(String::new);
+        let mut tag = use_state(String::new);
+        let mut body = use_state(String::new);
+        let mut editing = use_state(|| None::<usize>);
+        let mut error = use_state(String::new);
+        let editing_index = *editing.read();
+        let items = releases.into_iter().enumerate().map(|(index, entry)| {
+            let edit_entry = entry.clone();
+            let title = if entry.tag.is_empty() { entry.version } else { format!("{} · {}", entry.version, entry.tag) };
+            row()
+                .child(label().text(title).width(Size::flex(1.)).color(Color::WHITE))
+                .child(Button::new().secondary().text("Edit").on_press(move |_| {
+                    version.set(edit_entry.version.clone());
+                    tag.set(edit_entry.tag.clone());
+                    body.set(edit_entry.body.clone());
+                    editing.set(Some(index));
+                    error.set(String::new());
+                }))
+                .child(Button::new().murgi_red().text("Delete").on_press(move |_| {
+                    crate::components::update_admin(data, |state| {
+                        if index < state.releases.len() { state.releases.remove(index); }
+                    });
+                    editing.set(None);
+                    version.set(String::new()); tag.set(String::new()); body.set(String::new());
+                }))
+                .into_element()
+        }).collect::<Vec<_>>();
+        rect().vertical().width(Size::fill()).spacing(8.)
+            .children(items)
+            .child(row()
+                .child(TextInput::new(version).width(Size::flex(1.)).placeholder("Version number"))
+                .child(TextInput::new(tag).width(Size::flex(1.)).placeholder("Tag / badge")))
+            .child(TextInput::new(body).width(Size::fill()).multiline(true).auto_grow(120.).placeholder("Release notes"))
+            .child(row()
+                .child(Button::new().murgi_red().text(if editing_index.is_some() { "Save Changelog" } else { "Add Changelog" })
+                    .on_press(move |_| {
+                        let entry = crate::components::ReleaseNote {
+                            version: version.peek().trim().chars().take(64).collect(),
+                            tag: tag.peek().trim().chars().take(64).collect(),
+                            body: body.peek().trim().chars().take(16000).collect(),
+                        };
+                        if entry.version.is_empty() || entry.body.is_empty() {
+                            error.set("Version and release notes are required.".into());
+                            return;
+                        }
+                        let edit_index = *editing.peek();
+                        crate::components::update_admin(data, |state| {
+                            match edit_index {
+                                Some(index) if index < state.releases.len() => state.releases[index] = entry,
+                                None => state.releases.insert(0, entry),
+                                _ => {}
+                            }
+                        });
+                        version.set(String::new()); tag.set(String::new()); body.set(String::new());
+                        editing.set(None); error.set(String::new());
+                    }))
+                .child(Button::new().secondary().text("Cancel edit").enabled(editing_index.is_some())
+                    .on_press(move |_| {
+                        editing.set(None); version.set(String::new()); tag.set(String::new()); body.set(String::new()); error.set(String::new());
+                    })))
+            .child(note(error.read().clone()))
+            .into_element()
+    }
+}
+
+#[cfg(test)]
+mod admin_tests {
+    use super::toggle_g1gc;
+
+    #[test]
+    fn performance_toggle_keeps_other_flags() {
+        assert_eq!(toggle_g1gc("-Dexample=true"), "-Dexample=true -XX:+UseG1GC");
+        assert_eq!(toggle_g1gc("-Dexample=true -XX:+UseG1GC"), "-Dexample=true");
+        assert_eq!(toggle_g1gc(""), "-XX:+UseG1GC");
+        assert_eq!(toggle_g1gc("-Dname=\"two  spaces\" -XX:+UseG1GC"), "-Dname=\"two  spaces\"");
     }
 }

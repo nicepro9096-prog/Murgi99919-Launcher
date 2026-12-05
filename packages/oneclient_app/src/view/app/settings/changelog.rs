@@ -6,10 +6,8 @@ use freya::prelude::*;
 use super::settings_page;
 use crate::Route;
 use crate::components::{Icon, IconType, Markdown, MarkdownStyle};
-use crate::hooks::{
-    changelog_entries, changelog_error, changelog_is_loading, latest_changelog_version,
-    use_changelog, use_dispatch, use_settings_snapshot,
-};
+use crate::hooks::{use_dispatch, use_settings_snapshot};
+use crate::components::use_admin_data;
 use crate::i18n::{t, tf};
 use crate::layout::SearchItem;
 use crate::theme::{colors, rounded, text_size};
@@ -19,14 +17,14 @@ pub struct SettingsChangelog;
 
 impl Component for SettingsChangelog {
     fn render(&self) -> impl IntoElement {
-        let query = use_changelog();
+        let data = use_admin_data().read().clone();
         let dispatch = use_dispatch();
         let settings = use_settings_snapshot().settings;
         let mut marked = use_state(|| None::<String>);
         let installed_version = env!("CARGO_PKG_VERSION").to_string();
 
         // Opening this page counts as reading it `marked` avoids re-sending while the settings snapshot catches up
-        if let Some(latest) = latest_changelog_version(&query) {
+        if let Some(latest) = data.releases.first().map(|entry| entry.version.clone()) {
             let already_marked = marked.peek().as_deref() == Some(latest.as_str());
             let already_seen = settings.seen_changelog_version.as_deref() == Some(latest.as_str());
 
@@ -36,35 +34,14 @@ impl Component for SettingsChangelog {
             }
         }
 
-        if changelog_is_loading(&query) {
-            return settings_page()
-                .child(
-                    label()
-                        .text(t("oneclient.settings.changelog.loading"))
-                        .font_size(text_size(14.))
-                        .color(colors::fg_secondary()),
-                )
-                .into_element();
-        }
-
-        if let Some(error) = changelog_error(&query) {
-            return settings_page()
-                .child(
-                    label()
-                        .text(tf("oneclient.settings.changelog.load_failed", &[&error]))
-                        .font_size(text_size(14.))
-                        .color(colors::fg_secondary()),
-                )
-                .into_element();
-        }
-
-        let entries = changelog_entries(&query).unwrap_or_default();
+        let entries = data.releases;
 
         settings_page()
             .children(entries.into_iter().enumerate().map(|(i, entry)| {
                 let current = entry.version == installed_version;
                 ReleaseCard {
                     version: entry.version,
+                    tag: entry.tag,
                     current,
                     body: entry.body,
                     initially_open: i == 0,
@@ -81,6 +58,7 @@ const CHEVRON_CLOSED_DEG: f32 = -90.;
 #[derive(PartialEq)]
 struct ReleaseCard {
     version: String,
+    tag: String,
     current: bool,
     body: String,
     initially_open: bool,
@@ -112,6 +90,8 @@ impl Component for ReleaseCard {
         } else {
             self.version.clone()
         };
+
+        let title = if self.tag.trim().is_empty() { title } else { format!("{}  ·  {}", title, self.tag) };
 
         rect()
             .vertical()

@@ -193,7 +193,7 @@ async fn readopt(
         crash_watch.clone(),
     );
 
-    let (kill_tx, kill_rx) = tokio::sync::oneshot::channel::<()>();
+    let (kill_tx, kill_rx) = tokio::sync::oneshot::channel::<bool>();
     state.games.register_kill(cluster_id, kill_tx);
 
     // Resolved up front so the watcher task doesn't reach back into the state
@@ -211,8 +211,14 @@ async fn readopt(
     tokio::spawn(async move {
         tokio::select! {
             () = wait_for_exit(pid, pid_started_at) => {}
-            _ = kill_rx => {
-                kill_process(pid);
+            requested = kill_rx => {
+                if requested.unwrap_or(false) {
+                    if !crate::game::process::force_kill_process(pid, pid_started_at) {
+                        tracing::warn!(pid, "could not force-stop reattached game: process identity unavailable or termination failed");
+                    }
+                } else {
+                    kill_process(pid);
+                }
                 wait_for_exit(pid, pid_started_at).await;
             }
         }
