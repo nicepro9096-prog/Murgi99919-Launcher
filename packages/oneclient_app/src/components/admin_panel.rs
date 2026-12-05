@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use freya::prelude::*;
-use freya::query::{MutationCapability, MutationStateData, UseMutation};
+use freya::query::{Mutation, MutationCapability, MutationStateData, UseMutation, use_mutation};
 use freya::router::RouterContext;
 use freya::text_edit::Clipboard;
 use oneclient_common::Patch;
@@ -9,12 +9,40 @@ use oneclient_core::settings::ProfileUpdate;
 
 use crate::components::{Button, LogViewer, OverlayPopup, ScrollArea, TextInput, memory_field};
 use crate::hooks::{
-    AddOfflineAccountKeys, SetDefaultAccountKeys, mutation_error, mutation_is_running,
-    use_active_cluster_id, use_add_offline_account, use_dispatch, use_game_snapshot,
-    use_set_default_account, use_settings_snapshot, use_storage_action, use_accounts, try_accounts, StorageAction,
+    mutation_error, mutation_is_running, invalidate_auth_queries, use_active_cluster_id,
+    use_dispatch, use_game_snapshot, use_settings_snapshot, use_storage_action, StorageAction,
 };
 use crate::theme::{rounded, text_size};
 use crate::Route;
+
+/// This operation runs in the window's task scope via `mutate`, so closing the
+/// panel cannot interrupt an account creation between adding and selecting it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+struct CreateAndSwitchOffline;
+
+impl MutationCapability for CreateAndSwitchOffline {
+    type Ok = uuid::Uuid;
+    type Err = oneclient_core::LauncherError;
+    type Keys = String;
+
+    async fn run(&self, username: &String) -> Result<Self::Ok, Self::Err> {
+        let state = crate::launcher::state()?;
+        let existing = state.auth.list_accounts().await.into_iter().find(|account| {
+            !account.is_microsoft() && account.username.eq_ignore_ascii_case(username)
+        });
+        let account = match existing {
+            Some(account) => account,
+            None => state.auth.add_offline_account(username.clone()).await?,
+        };
+        state.auth.set_default_account(Some(account.id)).await?;
+        Ok(account.id)
+    }
+
+    async fn on_settled(&self, _username: &String, result: &Result<Self::Ok, Self::Err>) {
+        // Creation may have succeeded even if setting the default failed.
+        invalidate_auth_queries(result.as_ref().ok().copied()).await;
+    }
+}
 
 #[derive(Clone, Copy)]
 struct AdminAccess {
@@ -71,9 +99,7 @@ impl Component for AdminContent {
     fn render(&self) -> impl IntoElement {
         let dispatch = use_dispatch();
         let settings = use_settings_snapshot().settings;
-        let accounts = try_accounts(&use_accounts()).unwrap_or_default();
-        let account_add = use_add_offline_account();
-        let set_default = use_set_default_account();
+        let account_add = use_mutation(Mutation::new(CreateAndSwitchOffline));
         let name = use_state(String::new);
         let welcome = use_state({
             let value = settings.custom_welcome.clone().unwrap_or_default();
@@ -119,22 +145,7 @@ impl Component for AdminContent {
                     .on_press(move |_| {
                         let username = name.peek().trim().to_string();
                         if !username.is_empty() {
-                            if let Some(account) = accounts.iter().find(|account| {
-                                !account.is_microsoft() && account.username.eq_ignore_ascii_case(&username)
-                            }) {
-                                set_default.mutate(SetDefaultAccountKeys { id: Some(account.id) });
-                                return;
-                            }
-                            spawn(async move {
-                                let result = account_add.mutate_async(AddOfflineAccountKeys { username }).await;
-                                let account_id = match &*result.state() {
-                                    MutationStateData::Settled { res: Ok(account), .. } => Some(account.id),
-                                    _ => None,
-                                };
-                                if let Some(id) = account_id {
-                                    set_default.mutate(SetDefaultAccountKeys { id: Some(id) });
-                                }
-                            });
+                            account_add.mutate(username);
                         }
                     }))
                 .child(Button::new().secondary().text("Accounts").on_press(move |_| {
