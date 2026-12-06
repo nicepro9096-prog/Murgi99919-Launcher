@@ -5,7 +5,6 @@
 
 mod account_prompt;
 mod assets;
-pub mod admin_metrics;
 pub mod chat;
 pub mod cli;
 mod components;

@@ -1,4 +1,5 @@
 {
+  "oneclient.account.cosmetics_coming_soon": "Cosmetics — Coming Soon...",
   "oneclient.account.wardrobe_coming_soon": "Wardrobe Coming Soon...",
   "oneclient.account.back_home": "Back to Home",
   "oneclient.account.capes": "Capes",
@@ -23,7 +24,7 @@
   "oneclient.account.username_error": "Could not find that Minecraft username.",
   "oneclient.account.cosmetics": "Cosmetics",
   "oneclient.account.cosmetics_slots": "Capes  ·  Halos  ·  Wings",
-  "oneclient.account.coming_soon": "COMING SOON...  Admin-only testing in progress. Public release coming soon!",
+  "oneclient.account.coming_soon": "Public release coming soon!",
   "oneclient.account.open_wardrobe": "Open Wardrobe",
   "oneclient.components.active_cluster_panel.fps_boost_hint": "FPS Boost tunes G1 on supported Java and sets graphics defaults only when options.txt does not exist. It does not install mods.",
   "oneclient.components.active_cluster_panel.fps_boost_on": "FPS Boost: ON",
@@ -2659,7 +2660,7 @@
   "oneclient.wardrobe.history.empty": "No transactions yet.",
   "oneclient.wardrobe.history.loading": "Loading transactions...",
   "oneclient.wardrobe.history.order": "Order #%s",
-  "oneclient.wardrobe.history.provider.admin_grant": "Admin grant",
+  "oneclient.wardrobe.history.provider.admin_grant": "Manual grant",
   "oneclient.wardrobe.history.provider.ingame": "In-game",
   "oneclient.wardrobe.history.status.chargeback": "Chargeback",
   "oneclient.wardrobe.history.status.completed": "Completed",

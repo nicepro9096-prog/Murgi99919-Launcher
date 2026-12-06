@@ -4647,6 +4647,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
+name = "murgi_admin_panel"
+version = "1.0.1"
+dependencies = [
+ "base64 0.23.1",
+ "freya",
+ "rfd",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "oneclient_app"
 version = "1.0.1"
 dependencies = [

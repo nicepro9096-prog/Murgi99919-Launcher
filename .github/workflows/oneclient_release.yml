@@ -762,3 +762,43 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.prepare.outputs.tag }}
         run: gh release upload "$TAG" latest.json --clobber --repo "$GITHUB_REPOSITORY"
+
+  admin-panel:
+    needs: prepare
+    name: Build standalone Murgi Admin Panel
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+      - name: Setup Rust
+        uses: ./.github/actions/setup-rust
+        with:
+          save-cache: false
+          restore-cache: true
+      - name: Test configuration validation
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! cargo test --color never --locked -p murgi_admin_panel 2>&1 | tee "$RUNNER_TEMP/admin-test.log"; then
+            log="$(tail -n 80 "$RUNNER_TEMP/admin-test.log")"
+            log="${log//%/%25}"; log="${log//$'\r'/%0D}"; log="${log//$'\n'/%0A}"
+            echo "::error::Admin test failed:%0A$log"
+            exit 1
+          fi
+      - name: Build admin panel
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! cargo build --color never --locked --release -p murgi_admin_panel 2>&1 | tee "$RUNNER_TEMP/admin-build.log"; then
+            log="$(tail -n 80 "$RUNNER_TEMP/admin-build.log")"
+            log="${log//%/%25}"; log="${log//$'\r'/%0D}"; log="${log//$'\n'/%0A}"
+            echo "::error::Admin build failed:%0A$log"
+            exit 1
+          fi
+      - name: Upload admin panel
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Murgi-Admin-Panel-windows-x86_64
+          path: target/release/Murgi-Admin-Panel.exe
+          if-no-files-found: error

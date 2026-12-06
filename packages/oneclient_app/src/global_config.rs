@@ -1,15 +1,21 @@
 //! Public presentation settings fetched from the repository, never credentials
-//! or an authority for admin access. The last valid response is cached locally.
+//! The last valid response is cached locally.
 use std::time::Duration;
 use freya::prelude::*;
 use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 
-use crate::components::{AdminData, ReleaseNote};
 
 const URL: &str = "https://raw.githubusercontent.com/nicepro9096-prog/Murgi99919-Launcher/main/murgi_global_config.json";
 const MAX_BYTES: usize = 256 * 1024;
 const BUNDLED: &str = include_str!("../../../murgi_global_config.json");
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct ReleaseNote {
+    pub version: String,
+    pub tag: String,
+    pub body: String,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Announcement {
@@ -40,18 +46,7 @@ impl GlobalConfig {
         Some(config)
     }
 
-    pub fn from_admin(data: &AdminData) -> Self {
-        let title = data.announcement_title.trim();
-        let message = data.announcement_message.trim();
-        Self {
-            version: data.display_version.clone(),
-            announcement: (!title.is_empty() || !message.is_empty()).then(|| Announcement {
-                title: title.to_string(), message: message.to_string(),
-            }),
-            cosmetics_public: data.cosmetics_public,
-            changelogs: data.releases.clone(),
-        }
-    }
+
 }
 
 fn cache_path() -> Option<std::path::PathBuf> {
@@ -118,11 +113,5 @@ mod tests {
         assert!(!config.cosmetics_public);
         assert!(GlobalConfig::parse(b"{}").is_none());
         assert!(GlobalConfig::parse(&vec![b' '; MAX_BYTES + 1]).is_none());
-    }
-    #[test]
-    fn export_round_trips() {
-        let draft = AdminData::default();
-        let config = GlobalConfig::from_admin(&draft);
-        assert_eq!(GlobalConfig::parse(&serde_json::to_vec(&config).unwrap()), Some(config));
     }
 }

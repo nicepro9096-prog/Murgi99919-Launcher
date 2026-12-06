@@ -1,33 +1,24 @@
-# Murgi global config and account preview
+# Public configuration and account preview
 
-`murgi_global_config.json` in the repository root is public. Launchers fetch
-only the hard-coded `main` URL over HTTPS in the background when the main app
-opens. They use a size-limited, validated last-known-good cache when offline,
-and the bundled defaults if no valid cache exists. A changed config is picked
-up on the next launcher startup. Invalid or oversized responses do not replace
-the cache. This config controls display text and a UI gate, not software
-updates, privileges, or authentication. The displayed version does not update
-or change the installed binary.
+`murgi_global_config.json` is public presentation data, not an authentication or
+entitlement system. The launcher fetches the `main` branch copy asynchronously,
+caches the last valid response, and falls back to its bundled copy when offline.
+It limits the JSON to 256 KiB and validates field lengths and changelog count.
 
-In the hidden admin panel, edit the local draft, then select **Export Global
-Config (Copy JSON)**. Replace the root file on GitHub and commit it to `main`
-to publish the changes. **Load published into draft** explicitly replaces the
-local draft with the currently loaded global config. Local drafts and the
-local testing switch are not automatically sent anywhere. No GitHub token is
-required or stored by the launcher. The shortcut is a discoverability feature,
-not an access control: anyone with the program can inspect or change local
-files, so don't use it for secrets or privileged operations.
+The separate `Murgi-Admin-Panel.exe` is built as the
+`Murgi-Admin-Panel-windows-x86_64` Actions artifact. It edits a local copy of the
+configuration and exports JSON. Load from GitHub before publishing; load replaces
+local edits. Apply the version and announcement fields and save changelog edits
+before exporting or publishing. The explicit publish button writes to `main` using
+GitHub's file SHA; a concurrent change causes a conflict rather than an overwrite.
+Reload and reapply edits after a conflict. Publish requires GitHub CLI (`gh`) to be
+installed and authenticated separately with permission to write the repository;
+branch protection may reject direct writes. The panel does not contain a token.
+Actions do not sign the executable. Normal GitHub/raw-content caching can delay
+when clients see a change.
 
-The Account tab can preview an account skin, look up a Minecraft username, or
-load a 64x64 / 64x32 PNG and save it locally per account for a launcher-only
-preview. It does **not** change a Microsoft profile or inject skins into an
-offline Minecraft session. Username lookup requires Mojang to be reachable.
-
-The Cosmetics Testing Lab includes three simple placeholder cape textures for
-launcher-only previews. They are not real in-game equipable items; halos and
-wings have not been implemented. The local testing toggle and published flag
-show the existing experimental Wardrobe, which still requires a Microsoft
-account and the upstream cosmetic service/entitlements. The global switch does
-not grant those entitlements, unlock purchases, or make new assets available to
-offline accounts. Actual in-game cosmetic rendering, skin injection, and
-cross-version testing are future work.
+The Account PNG and model selection is persisted locally for the launcher preview,
+not injected into Minecraft. Opening the public wardrobe does not yet provide an
+offline-capable cosmetic inventory or in-game rendering: the existing wardrobe
+uses the upstream Microsoft/PolyPlus entitlement service. Enabling the public gate
+is not authorization and should not be presented as an offline release.

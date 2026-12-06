@@ -1,0 +1,17 @@
+[package]
+name = "murgi_admin_panel"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "Murgi-Admin-Panel"
+path = "src/main.rs"
+
+[dependencies]
+freya.workspace = true
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+base64.workspace = true
+tokio.workspace = true
+rfd.workspace = true

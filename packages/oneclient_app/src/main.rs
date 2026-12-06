@@ -310,7 +310,6 @@ fn main() {
                 .unwrap_or(128 * 1024 * 1024),
         )
         .with_plugin(freya::borderless::BorderlessPlugin::new())
-        .with_plugin(oneclient_app::admin_metrics::AdminMetrics::default())
         .with_default_font(theme::DEFAULT_FONT);
 
     #[cfg(target_os = "windows")]
