@@ -9,6 +9,7 @@ pub mod admin_metrics;
 pub mod chat;
 pub mod cli;
 mod components;
+mod global_config;
 pub mod disable;
 pub mod essential;
 pub mod invite_join;

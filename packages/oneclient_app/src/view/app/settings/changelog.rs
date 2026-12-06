@@ -7,7 +7,7 @@ use super::settings_page;
 use crate::Route;
 use crate::components::{Icon, IconType, Markdown, MarkdownStyle};
 use crate::hooks::{use_dispatch, use_settings_snapshot};
-use crate::components::use_admin_data;
+use crate::global_config::use_global_config;
 use crate::i18n::{t, tf};
 use crate::layout::SearchItem;
 use crate::theme::{colors, rounded, text_size};
@@ -17,14 +17,14 @@ pub struct SettingsChangelog;
 
 impl Component for SettingsChangelog {
     fn render(&self) -> impl IntoElement {
-        let data = use_admin_data().read().clone();
+        let data = use_global_config().read().clone();
         let dispatch = use_dispatch();
         let settings = use_settings_snapshot().settings;
         let mut marked = use_state(|| None::<String>);
         let installed_version = env!("CARGO_PKG_VERSION").to_string();
 
         // Opening this page counts as reading it `marked` avoids re-sending while the settings snapshot catches up
-        if let Some(latest) = data.releases.first().map(|entry| entry.version.clone()) {
+        if let Some(latest) = data.changelogs.first().map(|entry| entry.version.clone()) {
             let already_marked = marked.peek().as_deref() == Some(latest.as_str());
             let already_seen = settings.seen_changelog_version.as_deref() == Some(latest.as_str());
 
@@ -34,7 +34,7 @@ impl Component for SettingsChangelog {
             }
         }
 
-        let entries = data.releases;
+        let entries = data.changelogs;
 
         settings_page()
             .children(entries.into_iter().enumerate().map(|(i, entry)| {

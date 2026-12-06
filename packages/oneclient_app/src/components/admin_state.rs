@@ -18,6 +18,8 @@ pub(crate) struct AdminData {
     pub releases: Vec<ReleaseNote>,
     pub display_version: String,
     pub wardrobe_preview: bool,
+    /// Draft value exported to the public repository, not local authorization.
+    pub cosmetics_public: bool,
     pub announcement_title: String,
     pub announcement_message: String,
     pub debug_hud: bool,
@@ -38,6 +40,7 @@ impl Default for AdminData {
             ],
             display_version: env!("CARGO_PKG_VERSION").into(),
             wardrobe_preview: false,
+            cosmetics_public: false,
             announcement_title: String::new(),
             announcement_message: String::new(),
             debug_hud: false,
