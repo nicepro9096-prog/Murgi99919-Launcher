@@ -3,7 +3,7 @@
 use base64::{Engine, engine::general_purpose::STANDARD};
 use bytes::Bytes;
 use freya::prelude::*;
-use freya::query::{MutationCapability, MutationStateData};
+use freya::query::MutationStateData;
 use freya::router::RouterContext;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -130,10 +130,10 @@ impl Component for AccountBody {
                 .child(Button::new().secondary().text(t("oneclient.account.view_front")).on_press(move |_| view.set(0)))
                 .child(Button::new().secondary().text(t("oneclient.account.view_angle")).on_press(move |_| view.set(1)))
                 .child(Button::new().secondary().text(t("oneclient.account.view_head")).on_press(move |_| view.set(2))))
-            .append_children((!public).then(|| rect().width(Size::fill()).padding(Gaps::new_all(12.)).corner_radius(rounded(10.))
+            .maybe_child((!public).then(|| rect().width(Size::fill()).padding(Gaps::new_all(12.)).corner_radius(rounded(10.))
                 .background(Color::from_af32rgb(1., 100, 22, 25))
                 .child(label().text(t("oneclient.account.cosmetics_coming_soon")).color(Color::WHITE)).into_element()))
-            .append_children(public.then(|| Button::new().secondary().text(t("oneclient.account.open_wardrobe"))
+            .maybe_child(public.then(|| Button::new().secondary().text(t("oneclient.account.open_wardrobe"))
                 .on_press(|_| { let _ = RouterContext::get().push(Route::Wardrobe {}); }).into_element()));
         let right = rect().vertical().width(card_width).spacing(12.).padding(Gaps::new_all(18.))
             .background(Color::from_af32rgb(1., 18, 18, 22)).corner_radius(rounded(16.))
