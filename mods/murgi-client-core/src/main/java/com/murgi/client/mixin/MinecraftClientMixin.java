@@ -16,7 +16,7 @@ public abstract class MinecraftClientMixin {
     @ModifyVariable(method = "setScreen", at = @At("HEAD"), argsOnly = true)
     private Screen murgi$replaceTitle(Screen screen) {
         // Minecraft itself turns a null screen into a title screen when no
-        // world is loaded, so catch that path before PolyPlus can initialize it.
+        // world is loaded, so catch that path before vanilla initializes it.
         Minecraft client = (Minecraft) (Object) this;
         return screen instanceof TitleScreen || (screen == null && client.level == null)
                 ? new MurgiMenu() : screen;

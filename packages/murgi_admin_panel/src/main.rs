@@ -33,16 +33,38 @@ impl Component for AdminScreen {
         let mut note_version = use_state(String::new);
         let mut note_tag = use_state(String::new);
         let mut note_body = use_state(String::new);
+        let search = use_state(String::new);
         let mut selected = use_state(|| None::<usize>);
         let mut busy = use_state(|| false);
         let snapshot = cfg.read().clone();
         let public = snapshot.cosmetics_public;
         let msg = status.read().clone();
         let busy_value = *busy.read();
-        let cards = snapshot.changelogs.iter().enumerate().map(|(index, note)| {
+        let query = search.read().trim().to_lowercase();
+        let count = snapshot.changelogs.len();
+        let cards = snapshot.changelogs.iter().enumerate().filter(|(_, note)| {
+            query.is_empty() || note.version.to_lowercase().contains(&query)
+                || note.tag.to_lowercase().contains(&query) || note.body.to_lowercase().contains(&query)
+        }).map(|(index, note)| {
             let note = note.clone();
-            rect().horizontal().spacing(8.).padding(Gaps::new_all(8.))
-                .child(label().text(format!("{}  {}", note.version, note.tag)).color(Color::WHITE).width(Size::flex(1.)))
+            rect().vertical().spacing(6.).padding(Gaps::new_all(8.))
+                .child(label().text(format!("{}  {}", note.version, note.tag)).color(Color::WHITE).width(Size::fill()))
+                .child(label().text(note.body.clone()).color(Color::from_af32rgb(0.8, 242, 244, 248)).width(Size::fill()))
+                .child(rect().horizontal().spacing(8.)
+                .child(button("Up", move |_| {
+                    let mut next = cfg.peek().clone();
+                    if index > 0 && index < next.changelogs.len() {
+                        next.changelogs.swap(index, index - 1); cfg.set(next); selected.set(None);
+                        status.set("Changelog reordered locally.".into());
+                    }
+                }))
+                .child(button("Down", move |_| {
+                    let mut next = cfg.peek().clone();
+                    if index + 1 < count && index + 1 < next.changelogs.len() {
+                        next.changelogs.swap(index, index + 1); cfg.set(next); selected.set(None);
+                        status.set("Changelog reordered locally.".into());
+                    }
+                }))
                 .child(button("Edit", move |_| {
                     selected.set(Some(index)); note_version.set(note.version.clone());
                     note_tag.set(note.tag.clone()); note_body.set(note.body.clone());
@@ -51,7 +73,7 @@ impl Component for AdminScreen {
                     let mut next = cfg.peek().clone();
                     if index < next.changelogs.len() { next.changelogs.remove(index); cfg.set(next); }
                     selected.set(None); status.set("Changelog deleted locally. Publish to apply.".into());
-                }))
+                })))
         }).collect::<Vec<_>>();
         ScrollView::new().width(Size::fill()).height(Size::fill())
             .child(rect().vertical().width(Size::fill()).padding(Gaps::new_all(24.)).spacing(12.)
@@ -122,6 +144,7 @@ impl Component for AdminScreen {
                         cfg.set(next); status.set("Wardrobe setting changed locally.".into());
                     })))
                 .child(label().text("Changelogs").font_size(19.).color(Color::WHITE))
+                .child(field(search, "Search changelogs"))
                 .children(cards)
                 .child(field(note_version, "Changelog version"))
                 .child(field(note_tag, "Tag"))

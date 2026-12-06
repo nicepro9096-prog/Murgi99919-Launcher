@@ -1,4 +1,12 @@
 {
+  "oneclient.account.offline_name": "New offline nickname",
+  "oneclient.account.add_offline": "Add offline account",
+  "oneclient.account.view_front": "Front",
+  "oneclient.account.view_angle": "3D angle",
+  "oneclient.account.view_head": "Head only",
+  "oneclient.account.quick_switch": "Quick account switch",
+  "oneclient.account.skin_controls": "Skin customizer",
+  "oneclient.account.starter_skins": "Starter skins",
   "oneclient.account.cosmetics_coming_soon": "Cosmetics — Coming Soon...",
   "oneclient.account.wardrobe_coming_soon": "Wardrobe Coming Soon...",
   "oneclient.account.back_home": "Back to Home",
