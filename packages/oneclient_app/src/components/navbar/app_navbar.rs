@@ -37,8 +37,6 @@ impl Component for Header {
         let on_versions = route == Route::Clusters {}
             || (at_home && stack.is_some_and(|s| *s.on_versions.read()));
         let on_home_art = at_home && !stack.is_some_and(|s| *s.on_versions.read());
-        let mut admin_open = crate::components::use_admin();
-        let mut clicks = use_state(|| (None::<std::time::Instant>, 0u8));
         let root_size = Platform::get().current_window().root_size;
         let compact = root_size.read().width < COMPACT_HEADER_WIDTH;
         let nav_width = if compact { COMPACT_NAV_WIDTH } else { WIDE_NAV_WIDTH };
@@ -48,13 +46,6 @@ impl Component for Header {
             .cross_align(Alignment::Center)
             .height(Size::fill())
             .padding(Gaps::new_symmetric(0., 4.))
-            .on_press(move |_| {
-                let (next, activated) = logo_click(*clicks.peek(), std::time::Instant::now());
-                clicks.set(next);
-                if activated {
-                    admin_open.set(true);
-                }
-            })
             .child(if compact {
                 Icon::new(IconType::IconLogo).size(28.).color(Color::WHITE).into_element()
             } else {
@@ -97,19 +88,6 @@ impl Component for Header {
             .child(super::HeaderWindowControls);
         header_frame(logo.into_element(), nav.into_element(), right.into_element())
     }
-}
-
-/// Five presses measured from the first click, with no persistent UI hint.
-fn logo_click(
-    (first, count): (Option<std::time::Instant>, u8),
-    now: std::time::Instant,
-) -> ((Option<std::time::Instant>, u8), bool) {
-    let (first, count) = if first.is_some_and(|first| now.duration_since(first) <= std::time::Duration::from_secs(3)) {
-        (first, count.saturating_add(1))
-    } else {
-        (Some(now), 1)
-    };
-    if count >= 5 { ((None, 0), true) } else { ((first, count), false) }
 }
 
 /// A single, uncapped flex spacer consumes all width left by the fixed groups.
@@ -252,7 +230,6 @@ impl Component for HeaderUtilities {
     fn render(&self) -> impl IntoElement {
         let dispatch = use_dispatch();
         let current_account = use_current_account();
-        let mock_badge = *crate::components::use_mock_badge().read();
         let notifications = use_notifications_snapshot();
         let unread = notifications.unread_count();
         let tasks_active = notifications
@@ -266,9 +243,6 @@ impl Component for HeaderUtilities {
             .is_none_or(|account| account.is_some_and(|account| account.is_microsoft()));
 
         let account = try_default_account(&current_account);
-        let admin = crate::components::use_admin_data();
-        let badge = account.as_ref().and_then(|account| admin.read().badges.get(&account.id.to_string()).cloned())
-            .or_else(|| mock_badge.then(|| "TEST".to_string()));
         let avatar_uuid = account
             .as_ref()
             .map(|account| account.id.to_string())
@@ -303,7 +277,7 @@ impl Component for HeaderUtilities {
             .horizontal()
             .cross_align(Alignment::Center)
             .spacing(2.)
-            .child(ProfileCard { avatar_uuid, username, subtitle, compact: self.compact, badge })
+            .child(ProfileCard { avatar_uuid, username, subtitle, compact: self.compact })
             .child(super::navbar_button(Some(silver()))
                 .tooltip(t("oneclient.components.control_center.settings"))
                 .child(Icon::new(IconType::Settings02).size(18.))
@@ -328,7 +302,6 @@ struct ProfileCard {
     username: String,
     subtitle: &'static str,
     compact: bool,
-    badge: Option<String>,
 }
 
 impl Component for ProfileCard {
@@ -377,10 +350,6 @@ impl Component for ProfileCard {
                             .color(silver_dim(0.7)),
                     ),
             )
-            .maybe_child(self.badge.clone().map(|badge| {
-                label().text(badge).font_size(text_size(9.))
-                    .font_weight(FontWeight::BOLD).color(active_red()).into_element()
-            }))
             .maybe_child((!self.compact).then(||
                 Icon::new(IconType::ChevronRight)
                     .size(14.)
@@ -448,21 +417,6 @@ fn notification_bell(unread: usize, tasks_active: bool) -> impl IntoElement {
 mod tests {
     use super::*;
     use freya_testing::prelude::*;
-
-    #[test]
-    fn logo_requires_five_clicks_within_three_seconds() {
-        let start = std::time::Instant::now();
-        let mut clicks = (None, 0);
-        for count in 1..=5 {
-            let (next, triggered) = logo_click(clicks, start + std::time::Duration::from_millis(count * 400));
-            assert_eq!(triggered, count == 5);
-            clicks = next;
-        }
-        let (first, _) = logo_click((None, 0), start);
-        let (restarted, triggered) = logo_click(first, start + std::time::Duration::from_secs(4));
-        assert!(!triggered);
-        assert_eq!(restarted.1, 1);
-    }
 
     #[test]
     fn right_group_stays_at_window_edge_at_standard_and_maximized_widths() {

@@ -1,4 +1,5 @@
 {
+  "oneclient.account.cosmetics_coming_soon": "কসমেটিকস — শীঘ্রই আসছে...",
   "oneclient.account.wardrobe_coming_soon": "ওয়ারড্রোব শীঘ্রই আসছে...",
   "oneclient.account.back_home": "হোমে ফিরুন",
   "oneclient.account.capes": "কেপ",
@@ -23,7 +24,7 @@
   "oneclient.account.username_error": "ওই Minecraft ব্যবহারকারীকে খুঁজে পাওয়া যায়নি।",
   "oneclient.account.cosmetics": "কসমেটিকস",
   "oneclient.account.cosmetics_slots": "কেপ  ·  হ্যালো  ·  উইংস",
-  "oneclient.account.coming_soon": "শীঘ্রই আসছে... অ্যাডমিন পরীক্ষা চলছে। সবার জন্য শীঘ্রই প্রকাশিত হবে!",
+  "oneclient.account.coming_soon": "সবার জন্য শীঘ্রই প্রকাশিত হবে!",
   "oneclient.account.open_wardrobe": "ওয়ারড্রোব খুলুন",
   "oneclient.components.active_cluster_panel.fps_boost_hint": "FPS Boost সমর্থিত জাভায় G1 টিউন করে এবং শুধু options.txt না থাকলে গ্রাফিক্সের ডিফল্ট সেট করে। এটি মড ইনস্টল করে না।",
   "oneclient.components.active_cluster_panel.fps_boost_on": "FPS Boost: চালু",

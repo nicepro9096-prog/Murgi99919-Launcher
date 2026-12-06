@@ -4,7 +4,7 @@ mod preview;
 
 use freya::prelude::*;
 use freya::router::RouterContext;
-use crate::components::{Button, use_admin_data};
+use crate::components::Button;
 use crate::theme::{rounded, text_size};
 use crate::i18n::t;
 use crate::Route;
@@ -14,9 +14,8 @@ pub struct Wardrobe;
 
 impl Component for Wardrobe {
     fn render(&self) -> impl IntoElement {
-        let preview = use_admin_data().read().wardrobe_preview;
         let public = crate::global_config::use_global_config().read().cosmetics_public;
-        if preview || public {
+        if public {
             return page::Wardrobe.into_element();
         }
         rect()
@@ -35,7 +34,6 @@ impl Component for Wardrobe {
                         .font_weight(FontWeight::BOLD).color(Color::WHITE)))
                 .child(label().text(t("oneclient.account.wardrobe_coming_soon")).font_size(text_size(30.))
                     .font_weight(FontWeight::BOLD).color(Color::from_af32rgb(1., 242, 244, 248)))
-                .child(super::account::CosmeticShowcase { locked: true })
                 .child(label().text(t("oneclient.account.coming_soon"))
                     .width(Size::fill()).text_align(TextAlign::Center).font_size(text_size(14.))
                     .color(Color::from_af32rgb(1., 160, 166, 181)))

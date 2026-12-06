@@ -31,29 +31,6 @@ fn valid_png(bytes: &[u8]) -> bool {
         && image::load_from_memory_with_format(bytes, image::ImageFormat::Png).is_ok()
 }
 
-/// A lightweight, non-interactive preview of the upcoming categories.
-#[derive(PartialEq)]
-pub(crate) struct CosmeticShowcase { pub locked: bool }
-
-impl Component for CosmeticShowcase {
-    fn render(&self) -> impl IntoElement {
-        let locked = self.locked;
-        let cards = [t("oneclient.account.capes"), t("oneclient.account.halos"), t("oneclient.account.wings")]
-            .into_iter().map(|name| {
-                rect().vertical().width(Size::flex(1.)).height(Size::px(90.))
-                    .main_align(Alignment::Center).cross_align(Alignment::Center).spacing(8.)
-                    .corner_radius(rounded(12.))
-                    .background(Color::from_af32rgb(1., 28, 28, 34))
-                    .child(label().text(name).color(Color::WHITE).font_weight(FontWeight::SEMI_BOLD))
-                    .maybe_child(locked.then(|| rect().padding(Gaps::new_symmetric(4., 8.))
-                        .corner_radius(rounded(10.)).background(Color::from_af32rgb(1., 230, 25, 25))
-                        .child(label().text(t("oneclient.account.lock_badge")).font_size(text_size(10.)).color(Color::WHITE)).into_element()))
-                    .into_element()
-            }).collect::<Vec<_>>();
-        rect().horizontal().width(Size::fill()).spacing(8.).children(cards).into_element()
-    }
-}
-
 #[derive(PartialEq)]
 pub struct Account;
 
@@ -86,7 +63,6 @@ impl Component for AccountBody {
         let mut message = use_state(String::new);
         let username = use_state(String::new);
         let public = crate::global_config::use_global_config().read().cosmetics_public;
-        let testing = crate::components::use_admin_data().read().wardrobe_preview;
 
         use_hook(move || {
             spawn(async move {
@@ -181,12 +157,10 @@ impl Component for AccountBody {
                 })))
             .child(label().text(message.read().clone()).width(Size::fill()).font_size(text_size(12.)).color(Color::WHITE))
             .child(label().text(t("oneclient.account.preview_only")).width(Size::fill()).font_size(text_size(12.)).color(Color::from_af32rgb(0.75, 242, 244, 248)))
-            .child(label().text(t("oneclient.account.cosmetics")).font_size(text_size(20.)).font_weight(FontWeight::BOLD).color(Color::WHITE))
-            .child(CosmeticShowcase { locked: !public && !testing })
-            .append_children((!public && !testing).then(|| rect().padding(Gaps::new_all(10.)).corner_radius(rounded(10.))
+            .append_children((!public).then(|| rect().padding(Gaps::new_all(10.)).corner_radius(rounded(10.))
                 .background(Color::from_af32rgb(1., 230, 25, 25))
-                .child(label().text(t("oneclient.account.coming_soon")).color(Color::WHITE)).into_element()))
-            .append_children((public || testing).then(|| Button::new().secondary().text(t("oneclient.account.open_wardrobe"))
+                .child(label().text(t("oneclient.account.cosmetics_coming_soon")).color(Color::WHITE)).into_element()))
+            .append_children(public.then(|| Button::new().secondary().text(t("oneclient.account.open_wardrobe"))
                 .on_press(|_| { let _ = RouterContext::get().push(Route::Wardrobe {}); }).into_element()))
             .into_element()
     }

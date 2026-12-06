@@ -45,12 +45,6 @@ pub fn app_shortcut(
     }
 }
 
-/// The admin shortcut deliberately requires Ctrl, not the platform's Cmd key.
-pub fn admin_shortcut(code: Code, modifiers: Modifiers) -> bool {
-    let held = modifiers & (Modifiers::CONTROL | Modifiers::SHIFT | Modifiers::ALT | Modifiers::META);
-    code == Code::KeyM && held == (Modifiers::CONTROL | Modifiers::SHIFT)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -68,14 +62,6 @@ mod tests {
 
     fn pc(key: Key, code: Code, modifiers: Modifiers) -> Option<AppShortcut> {
         app_shortcut(&key, code, modifiers, CTRL)
-    }
-
-    #[test]
-    fn admin_shortcut_requires_ctrl_shift_m_without_extra_modifiers() {
-        assert!(admin_shortcut(Code::KeyM, CTRL | Modifiers::SHIFT));
-        assert!(!admin_shortcut(Code::KeyM, CTRL));
-        assert!(!admin_shortcut(Code::KeyM, CTRL | Modifiers::SHIFT | Modifiers::ALT));
-        assert!(!admin_shortcut(Code::KeyF, CTRL | Modifiers::SHIFT));
     }
 
     #[test]
