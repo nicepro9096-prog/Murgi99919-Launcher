@@ -14,9 +14,9 @@ fn field(value: State<String>, hint: &'static str) -> Input {
         .background(Color::from_af32rgb(1., 35, 35, 41)).color(Color::WHITE)
         .placeholder(hint)
 }
-fn button(title: &'static str, handler: impl Fn(Event<PressEventData>) + 'static) -> impl IntoElement {
+fn button(title: &'static str, handler: impl FnMut(Event<PressEventData>) + 'static) -> impl IntoElement {
     rect().padding(Gaps::new_all(10.)).corner_radius(CornerRadius::new_all(8.))
-        .background(Color::from_af32rgb(1., 165, 20, 20)).on_press(handler)
+        .background(Color::from_af32rgb(1., 230, 25, 25)).on_press(handler)
         .child(label().text(title).color(Color::WHITE))
 }
 
@@ -108,7 +108,7 @@ impl Component for AdminScreen {
                 .child(label().text(if busy_value { "Working..." } else { "Version and announcement" }).font_size(19.).color(Color::WHITE))
                 .child(field(version, "Version"))
                 .child(field(announcement_title, "Announcement title (optional)"))
-                .child(field(announcement_message, "Announcement message (optional)"))
+                .child(field(announcement_message, "Announcement message (optional)").multiline(true).height(Size::px(80.)))
                 .child(rect().horizontal().spacing(8.)
                     .child(button("Apply fields", move |_| {
                         let mut next = cfg.peek().clone();
@@ -125,7 +125,7 @@ impl Component for AdminScreen {
                 .children(cards)
                 .child(field(note_version, "Changelog version"))
                 .child(field(note_tag, "Tag"))
-                .child(field(note_body, "Changelog text"))
+                .child(field(note_body, "Changelog text").multiline(true).height(Size::px(110.)))
                 .child(rect().horizontal().spacing(8.)
                     .child(button("Save changelog", move |_| {
                         let mut next = cfg.peek().clone();
