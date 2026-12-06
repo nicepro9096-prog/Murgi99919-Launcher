@@ -17,8 +17,16 @@ branch protection may reject direct writes. The panel does not contain a token.
 Actions do not sign the executable. Normal GitHub/raw-content caching can delay
 when clients see a change.
 
-The Account PNG and model selection is persisted locally for the launcher preview,
+The Account studio provides a responsive two-card view, front/angled/head views,
+quick switching between saved accounts, offline account creation, and Steve/Alex
+preview presets. The Account PNG and model selection is persisted locally for the launcher preview,
 not injected into Minecraft. Opening the public wardrobe does not yet provide an
 offline-capable cosmetic inventory or in-game rendering: the existing wardrobe
 uses the upstream Microsoft/PolyPlus entitlement service. Enabling the public gate
 is not authorization and should not be presented as an offline release.
+
+The changelog manager supports search, preview, and local reordering before
+publication. The global version field is informational: a trusted Murgi signing
+key and release feed have not been configured, so the client does not install
+or execute updates from the public JSON. Do not publish an unsigned executable
+URL as an automatic update without a signature-verification and rollback design.

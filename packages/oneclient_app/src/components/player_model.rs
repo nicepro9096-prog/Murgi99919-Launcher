@@ -678,7 +678,8 @@ impl Component for PlayerModel {
         });
 
         let view = (self.uuid.clone(), self.yaw.to_bits());
-        if *last_view.peek() != view {
+        let previous_view = last_view.peek().clone();
+        if previous_view != view {
             last_view.set(view);
             yaw.set(self.yaw);
             pitch.set(self.pitch);
