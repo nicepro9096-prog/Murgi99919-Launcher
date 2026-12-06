@@ -1,4 +1,12 @@
 {
+  "oneclient.account.offline_name": "নতুন অফলাইন ডাকনাম",
+  "oneclient.account.add_offline": "অফলাইন অ্যাকাউন্ট যোগ করুন",
+  "oneclient.account.view_front": "সামনে",
+  "oneclient.account.view_angle": "৩ডি কোণ",
+  "oneclient.account.view_head": "শুধু মাথা",
+  "oneclient.account.quick_switch": "অ্যাকাউন্ট বদলান",
+  "oneclient.account.skin_controls": "স্কিন কাস্টমাইজার",
+  "oneclient.account.starter_skins": "স্টার্টার স্কিন",
   "oneclient.account.cosmetics_coming_soon": "কসমেটিকস — শীঘ্রই আসছে...",
   "oneclient.account.wardrobe_coming_soon": "ওয়ারড্রোব শীঘ্রই আসছে...",
   "oneclient.account.back_home": "হোমে ফিরুন",

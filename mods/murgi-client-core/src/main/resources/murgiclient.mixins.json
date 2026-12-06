@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "com.murgi.client.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["MinecraftClientMixin", "WindowMixin", "SplashOverlayMixin", "TitleScreenMixin", "DrawContextMixin", "PolyPlusStartupMixin"],
+  "client": ["MinecraftClientMixin", "WindowMixin", "SplashOverlayMixin", "TitleScreenMixin"],
   "injectors": { "defaultRequire": 1 }
 }

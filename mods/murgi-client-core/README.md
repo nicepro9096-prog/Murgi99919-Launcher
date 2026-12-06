@@ -6,9 +6,7 @@ the remapped artifact is `build/libs/murgi-client-core.jar`. The Murgi HUD is
 on by default. Assign “Toggle Murgi HUD” in Minecraft's Controls to toggle it;
 the preference is saved in `config/murgiclient.properties`.
 
-The splash and title-screen hooks target vanilla Minecraft. An optional
-compatibility hook asks supported PolyPlus versions to leave the vanilla
-startup overlay enabled instead of using their own. Other mods can still
-replace the splash. The title screen is replaced before initialization, preventing PolyPlus from
-opening its Compose menu. The Mods button opens Mod Menu when installed and
-otherwise shows a paginated read-only list of loaded mods. Compatibility must be tested against each installed mod version.
+The splash and title-screen hooks target vanilla Minecraft. Other mods can
+replace the splash or title screen, so compatibility must be tested against
+each installed mod version. The Mods button opens Mod Menu when installed and
+otherwise shows a paginated read-only list of loaded mods.
