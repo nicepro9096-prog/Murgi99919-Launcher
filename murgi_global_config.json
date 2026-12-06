@@ -1,0 +1,17 @@
+{
+  "version": "1.0.1",
+  "announcement": null,
+  "cosmetics_public": false,
+  "changelogs": [
+    {
+      "version": "1.0.1",
+      "tag": "",
+      "body": "Custom Murgi Client top-header & glassmorphic dock UI redesign, fullscreen window fixes, secret admin tools, and performance optimizations."
+    },
+    {
+      "version": "1.0.0",
+      "tag": "",
+      "body": "Initial release of Murgi Client."
+    }
+  ]
+}

@@ -101,6 +101,7 @@ impl Component for AdminContent {
         let dispatch = use_dispatch();
         let admin_state = crate::components::use_admin_data();
         let admin = admin_state.read().clone();
+        let global = crate::global_config::use_global_config().read().clone();
         let current_account = try_default_account(&use_current_account());
         let account_id = current_account.as_ref().map(|account| account.id.to_string());
         let mut version = use_state({ let value = admin.display_version.clone(); move || value });
@@ -171,6 +172,37 @@ impl Component for AdminContent {
             .spacing(12.)
             .scrollbar_gutter(true)
             .append_children(admin.persistence_error.clone().map(note))
+            .child(heading("Global config (publication required)"))
+            .child(note("Export copies a draft. Commit it to murgi_global_config.json on main to publish; no account privileges are granted."))
+            .child(row()
+                .child(Button::new().murgi_red().text("Export Global Config (Copy JSON)").on_press(move |_| {
+                    let draft = admin_state.peek().clone();
+                    let config = crate::global_config::GlobalConfig::from_admin(&draft);
+                    match serde_json::to_string_pretty(&config) {
+                        Ok(text) => if let Err(error) = Clipboard::set(text) { tracing::warn!("clipboard copy failed: {error:?}"); },
+                        Err(error) => tracing::warn!(%error, "could not export global config"),
+                    }
+                }))
+                .child(Button::new().secondary().text("Load published into draft").on_press(move |_| {
+                    let config = global.clone();
+                    let (title, message) = config.announcement.map(|a| (a.title, a.message)).unwrap_or_default();
+                    let draft_title = title.clone();
+                    let draft_message = message.clone();
+                    let draft_version = config.version.clone();
+                    crate::components::update_admin(admin_state, |draft| {
+                        draft.display_version = config.version;
+                        draft.announcement_title = title;
+                        draft.announcement_message = message;
+                        draft.cosmetics_public = config.cosmetics_public;
+                        draft.releases = config.changelogs;
+                    });
+                    version.set(draft_version);
+                    announcement_title.set(draft_title);
+                    announcement_message.set(draft_message);
+                })))
+            .child(Button::new().secondary()
+                .text(if admin.cosmetics_public { "Unlock Cosmetics Globally: ON (draft)" } else { "Unlock Cosmetics Globally: OFF (draft)" })
+                .on_press(move |_| crate::components::update_admin(admin_state, |data| data.cosmetics_public = !data.cosmetics_public)))
             .child(heading("Live changelog manager"))
             .child(ChangelogManager)
             .child(row()
@@ -181,7 +213,7 @@ impl Component for AdminContent {
                 })))
             .child(note("Displayed version is cosmetic; it does not change the installed binary."))
             .child(heading("Client & UI"))
-            .child(Button::new().secondary().text(if admin.wardrobe_preview { "Wardrobe: Experimental Preview" } else { "Wardrobe: Coming Soon" })
+            .child(Button::new().secondary().text(if admin.wardrobe_preview { "Test Cosmetics Live: ON" } else { "Test Cosmetics Live: OFF" })
                 .on_press(move |_| crate::components::update_admin(admin_state, |data| data.wardrobe_preview = !data.wardrobe_preview)))
             .child(Button::new().secondary().text(if admin.debug_hud { "Debug HUD: On" } else { "Debug HUD: Off" })
                 .on_press(move |_| crate::components::update_admin(admin_state, |data| data.debug_hud = !data.debug_hud)))

@@ -46,6 +46,7 @@ impl Component for AppShell {
         use_provide_lobby();
         use_provide_home_stack();
         crate::components::use_provide_admin_data();
+        crate::global_config::use_provide_global_config();
         let mut admin_open = use_provide_admin();
         let admin_claims = crate::hooks::use_overlay_claims();
         let debug_hud = crate::components::use_admin_data().read().debug_hud;

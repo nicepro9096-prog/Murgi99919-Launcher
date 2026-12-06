@@ -18,8 +18,8 @@ use crate::{
 
 const HEADER_HEIGHT: f32 = 56.;
 const COMPACT_HEADER_WIDTH: f32 = 1100.;
-const COMPACT_NAV_WIDTH: f32 = 340.;
-const WIDE_NAV_WIDTH: f32 = 440.;
+const COMPACT_NAV_WIDTH: f32 = 400.;
+const WIDE_NAV_WIDTH: f32 = 530.;
 
 fn silver() -> Color { Color::from_af32rgb(1., 242, 244, 248) }
 fn silver_dim(alpha: f32) -> Color { Color::from_af32rgb(alpha, 242, 244, 248) }
@@ -84,6 +84,11 @@ impl Component for Header {
                 active: route == Route::Wardrobe {},
                 target: NavTarget::Route(Route::Wardrobe {}),
                 nav_label: t("oneclient.components.navbar.wardrobe"),
+            })
+            .child(HeaderNavLink {
+                active: route == Route::Account {},
+                target: NavTarget::Route(Route::Account {}),
+                nav_label: t("oneclient.account.title"),
             });
         let right = rect()
             .horizontal()

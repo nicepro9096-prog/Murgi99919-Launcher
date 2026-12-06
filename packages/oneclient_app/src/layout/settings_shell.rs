@@ -419,8 +419,8 @@ fn search_results(query: &SearchQuery, mut search: State<String>) -> Vec<Element
 /// False while the changelog is loading or failed rather than guessing
 fn has_unread_changelog() -> bool {
     let settings = use_settings_snapshot().settings;
-    let data = crate::components::use_admin_data();
-    let latest = data.read().releases.first().map(|entry| entry.version.clone());
+    let data = crate::global_config::use_global_config();
+    let latest = data.read().changelogs.first().map(|entry| entry.version.clone());
     match latest {
         Some(latest) => settings.seen_changelog_version.as_deref() != Some(latest.as_str()),
         None => false,
@@ -510,7 +510,7 @@ impl Component for SidebarInfo {
 
         let items: [Cow<'static, str>; 4] = [
             Cow::Owned({
-                let version = crate::components::use_admin_data().read().display_version.clone();
+                let version = crate::global_config::use_global_config().read().version.clone();
                 if version == env!("CARGO_PKG_VERSION") { format!("Murgi Client v{version}") }
                 else { format!("Murgi Client v{version} (display only; installed v{})", env!("CARGO_PKG_VERSION")) }
             }),
