@@ -31,6 +31,29 @@ fn valid_png(bytes: &[u8]) -> bool {
         && image::load_from_memory_with_format(bytes, image::ImageFormat::Png).is_ok()
 }
 
+/// A lightweight, non-interactive preview of the upcoming categories.
+#[derive(PartialEq)]
+pub(crate) struct CosmeticShowcase { pub locked: bool }
+
+impl Component for CosmeticShowcase {
+    fn render(&self) -> impl IntoElement {
+        let locked = self.locked;
+        let cards = [t("oneclient.account.capes"), t("oneclient.account.halos"), t("oneclient.account.wings")]
+            .into_iter().map(|name| {
+                rect().vertical().width(Size::flex(1.)).height(Size::px(90.))
+                    .main_align(Alignment::Center).cross_align(Alignment::Center).spacing(8.)
+                    .corner_radius(rounded(12.))
+                    .background(Color::from_af32rgb(1., 28, 28, 34))
+                    .child(label().text(name).color(Color::WHITE).font_weight(FontWeight::SEMI_BOLD))
+                    .maybe_child(locked.then(|| rect().padding(Gaps::new_symmetric(4., 8.))
+                        .corner_radius(rounded(10.)).background(Color::from_af32rgb(1., 230, 25, 25))
+                        .child(label().text(t("oneclient.account.lock_badge")).font_size(text_size(10.)).color(Color::WHITE)).into_element()))
+                    .into_element()
+            }).collect::<Vec<_>>();
+        rect().horizontal().width(Size::fill()).spacing(8.).children(cards).into_element()
+    }
+}
+
 #[derive(PartialEq)]
 pub struct Account;
 
@@ -57,7 +80,7 @@ impl Component for AccountBody {
     fn render(&self) -> impl IntoElement {
         let id = self.id;
         let mut skin = use_state(|| None::<Bytes>);
-        let mut slim = use_state(|| false);
+        let mut slim = use_state(|| None::<bool>);
         let mut preview_id = use_state(|| id.to_string());
         let mut revision = use_state(|| 0u64);
         let mut message = use_state(String::new);
@@ -75,15 +98,16 @@ impl Component for AccountBody {
                 let Ok(png) = STANDARD.decode(saved.png) else { return };
                 if *revision.peek() == 0 && valid_png(&png) {
                     skin.set(Some(Bytes::from(png)));
-                    slim.set(saved.slim);
+                    slim.set(Some(saved.slim));
                 }
             });
         });
 
         let skin_value = skin.read().clone();
-        let slim_value = *slim.read();
+        let slim_override = *slim.read();
         let current_preview = preview_id.read().clone();
-        let (preview_skin, _) = use_player_skin(current_preview.clone());
+        let (preview_skin, preview_slim) = use_player_skin(current_preview.clone());
+        let slim_value = slim_override.unwrap_or(preview_slim);
         let player = PlayerModel::new(current_preview).height(Size::px(220.))
             .skin(Some((skin_value.clone().unwrap_or(preview_skin), slim_value)));
         let title = self.username.clone();
@@ -115,15 +139,15 @@ impl Component for AccountBody {
                 }))
                 .child(Button::new().secondary().text(if slim_value { t("oneclient.account.slim") } else { t("oneclient.account.classic") })
                     .on_press(move |_| {
-                        let next = !*slim.peek();
+                        let next = !slim_value;
                         let next_revision = (*revision.peek()).wrapping_add(1);
                         revision.set(next_revision);
-                        slim.set(next);
+                        slim.set(Some(next));
                     }))
                 .child(Button::new().murgi_red().text(t("oneclient.account.save")).enabled(skin_value.is_some())
                     .on_press(move |_| {
                         let selected = skin.peek().clone();
-                        let is_slim = *slim.peek();
+                        let is_slim = slim.peek().unwrap_or(preview_slim);
                         spawn(async move {
                             let Some(bytes) = selected else { return };
                             let Some(file) = path(id) else { message.set(t("oneclient.account.save_failed").into()); return };
@@ -147,6 +171,7 @@ impl Component for AccountBody {
                             Ok((uuid, _)) if *revision.peek() == next => {
                                 preview_id.set(uuid);
                                 skin.set(None);
+                                slim.set(None);
                                 message.set(t("oneclient.account.username_preview").into());
                             }
                             Err(_) if *revision.peek() == next => message.set(t("oneclient.account.username_error").into()),
@@ -157,7 +182,7 @@ impl Component for AccountBody {
             .child(label().text(message.read().clone()).width(Size::fill()).font_size(text_size(12.)).color(Color::WHITE))
             .child(label().text(t("oneclient.account.preview_only")).width(Size::fill()).font_size(text_size(12.)).color(Color::from_af32rgb(0.75, 242, 244, 248)))
             .child(label().text(t("oneclient.account.cosmetics")).font_size(text_size(20.)).font_weight(FontWeight::BOLD).color(Color::WHITE))
-            .child(label().text(t("oneclient.account.cosmetics_slots")).font_size(text_size(14.)).color(Color::WHITE))
+            .child(CosmeticShowcase { locked: !public && !testing })
             .append_children((!public && !testing).then(|| rect().padding(Gaps::new_all(10.)).corner_radius(rounded(10.))
                 .background(Color::from_af32rgb(1., 230, 25, 25))
                 .child(label().text(t("oneclient.account.coming_soon")).color(Color::WHITE)).into_element()))

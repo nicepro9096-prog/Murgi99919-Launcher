@@ -1,4 +1,10 @@
 {
+  "oneclient.account.wardrobe_coming_soon": "Wardrobe Coming Soon...",
+  "oneclient.account.back_home": "Back to Home",
+  "oneclient.account.capes": "Capes",
+  "oneclient.account.halos": "Halos",
+  "oneclient.account.wings": "Wings",
+  "oneclient.account.lock_badge": "COMING SOON...",
   "oneclient.account.title": "Account",
   "oneclient.account.manage": "Manage accounts",
   "oneclient.account.microsoft": "Microsoft account",

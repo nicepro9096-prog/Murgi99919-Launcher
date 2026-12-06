@@ -102,6 +102,7 @@ impl Component for AdminContent {
         let admin_state = crate::components::use_admin_data();
         let admin = admin_state.read().clone();
         let global = crate::global_config::use_global_config().read().clone();
+        let mut export_message = use_state(String::new);
         let current_account = try_default_account(&use_current_account());
         let account_id = current_account.as_ref().map(|account| account.id.to_string());
         let mut version = use_state({ let value = admin.display_version.clone(); move || value });
@@ -179,8 +180,11 @@ impl Component for AdminContent {
                     let draft = admin_state.peek().clone();
                     let config = crate::global_config::GlobalConfig::from_admin(&draft);
                     match serde_json::to_string_pretty(&config) {
-                        Ok(text) => if let Err(error) = Clipboard::set(text) { tracing::warn!("clipboard copy failed: {error:?}"); },
-                        Err(error) => tracing::warn!(%error, "could not export global config"),
+                        Ok(text) => match Clipboard::set(text) {
+                            Ok(()) => export_message.set("Copied. Publish the JSON to main to apply it globally.".into()),
+                            Err(error) => export_message.set(format!("Clipboard copy failed: {error:?}")),
+                        },
+                        Err(error) => export_message.set(format!("Could not export global config: {error}")),
                     }
                 }))
                 .child(Button::new().secondary().text("Load published into draft").on_press(move |_| {
@@ -200,10 +204,11 @@ impl Component for AdminContent {
                     announcement_title.set(draft_title);
                     announcement_message.set(draft_message);
                 })))
+            .child(note(export_message.read().clone()))
             .child(Button::new().secondary()
                 .text(if admin.cosmetics_public { "Unlock Cosmetics Globally: ON (draft)" } else { "Unlock Cosmetics Globally: OFF (draft)" })
                 .on_press(move |_| crate::components::update_admin(admin_state, |data| data.cosmetics_public = !data.cosmetics_public)))
-            .child(heading("Live changelog manager"))
+            .child(heading("Draft changelog manager"))
             .child(ChangelogManager)
             .child(row()
                 .child(TextInput::new(version).width(Size::flex(1.)).placeholder("Displayed client version"))
@@ -212,6 +217,9 @@ impl Component for AdminContent {
                     if !value.is_empty() { crate::components::update_admin(admin_state, |data| data.display_version = value); }
                 })))
             .child(note("Displayed version is cosmetic; it does not change the installed binary."))
+            .child(heading("Cosmetics Testing Lab"))
+            .child(CosmeticsLab)
+            .child(note("These capes are local launcher previews only. Halos, wings and in-game cosmetic equip are not yet implemented."))
             .child(heading("Client & UI"))
             .child(Button::new().secondary().text(if admin.wardrobe_preview { "Test Cosmetics Live: ON" } else { "Test Cosmetics Live: OFF" })
                 .on_press(move |_| crate::components::update_admin(admin_state, |data| data.wardrobe_preview = !data.wardrobe_preview)))
@@ -395,6 +403,32 @@ impl Component for AdminContent {
                     .font_size(text_size(20.)).font_weight(FontWeight::BOLD).color(Color::WHITE))
                 .child(Button::new().murgi_red().text("Close").on_press(move |_| open.set(false))))
             .child(body)
+    }
+}
+
+#[derive(PartialEq)]
+struct CosmeticsLab;
+
+impl Component for CosmeticsLab {
+    fn render(&self) -> impl IntoElement {
+        let account = try_default_account(&use_current_account());
+        let uuid = account.map(|account| account.id.to_string()).unwrap_or_else(|| uuid::Uuid::nil().to_string());
+        let mut chosen = use_state(|| 0usize);
+        let selected = *chosen.read();
+        let paths = ["cosmetics-test/red-cape.png", "cosmetics-test/void-cape.png", "cosmetics-test/gold-cape.png"];
+        let names = ["Murgi Red Cape", "Void Dragon Cape", "Gold Crown Cape"];
+        let cape = crate::AppAssets::get_bytes(paths[selected]);
+        let buttons = names.into_iter().enumerate().map(|(index, name)| {
+            let button = if index == selected { Button::new().murgi_red() } else { Button::new().secondary() };
+            button.text(name).on_press(move |_| chosen.set(index)).into_element()
+        }).collect::<Vec<_>>();
+        rect().vertical().width(Size::fill()).spacing(8.)
+            .child(row().children(buttons))
+            .child(rect().width(Size::px(180.)).height(Size::px(220.))
+                .background(Color::from_af32rgb(1., 18, 18, 22))
+                .child(crate::components::PlayerModel::new(uuid).cape(cape)
+                    .yaw(std::f32::consts::PI - 0.45)))
+            .into_element()
     }
 }
 

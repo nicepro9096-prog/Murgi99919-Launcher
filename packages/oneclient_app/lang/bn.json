@@ -1,4 +1,10 @@
 {
+  "oneclient.account.wardrobe_coming_soon": "ওয়ারড্রোব শীঘ্রই আসছে...",
+  "oneclient.account.back_home": "হোমে ফিরুন",
+  "oneclient.account.capes": "কেপ",
+  "oneclient.account.halos": "হ্যালো",
+  "oneclient.account.wings": "উইংস",
+  "oneclient.account.lock_badge": "শীঘ্রই আসছে...",
   "oneclient.account.title": "অ্যাকাউন্ট",
   "oneclient.account.manage": "অ্যাকাউন্ট পরিচালনা",
   "oneclient.account.microsoft": "মাইক্রোসফট অ্যাকাউন্ট",
