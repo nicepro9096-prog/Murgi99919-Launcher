@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: oneclient-nightly-${{ github.ref }}
+  group: oneclient-nightly-verify-${{ github.ref }}
   cancel-in-progress: true
 
 # Nightlies are unsigned test builds, so they do not need the release profile's
@@ -469,9 +469,25 @@ jobs:
           save-cache: false
           restore-cache: true
       - name: Test configuration validation
-        run: cargo test --locked -p murgi_admin_panel
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! cargo test --locked -p murgi_admin_panel 2>&1 | tee "$RUNNER_TEMP/admin-test.log"; then
+            log="$(tail -n 80 "$RUNNER_TEMP/admin-test.log")"
+            log="${log//%/%25}"; log="${log//$'\r'/%0D}"; log="${log//$'\n'/%0A}"
+            echo "::error::Admin test failed:%0A$log"
+            exit 1
+          fi
       - name: Build admin panel
-        run: cargo build --locked --release -p murgi_admin_panel
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! cargo build --locked --release -p murgi_admin_panel 2>&1 | tee "$RUNNER_TEMP/admin-build.log"; then
+            log="$(tail -n 80 "$RUNNER_TEMP/admin-build.log")"
+            log="${log//%/%25}"; log="${log//$'\r'/%0D}"; log="${log//$'\n'/%0A}"
+            echo "::error::Admin build failed:%0A$log"
+            exit 1
+          fi
       - name: Name executable
         shell: pwsh
         run: Copy-Item target/release/murgi-admin-panel.exe target/release/Murgi-Admin-Panel.exe

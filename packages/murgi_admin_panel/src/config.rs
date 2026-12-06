@@ -8,10 +8,13 @@ const MAX_BYTES: usize = 256 * 1024;
 const BUNDLED: &str = include_str!("../../../murgi_global_config.json");
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ReleaseNote { pub version: String, pub tag: String, pub body: String }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Announcement { pub title: String, pub message: String }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Config {
     pub version: String,
     pub announcement: Option<Announcement>,
