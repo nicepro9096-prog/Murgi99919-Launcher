@@ -5,7 +5,7 @@ edition.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "murgi-admin-panel"
+name = "Murgi-Admin-Panel"
 path = "src/main.rs"
 
 [dependencies]

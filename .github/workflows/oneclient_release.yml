@@ -796,9 +796,6 @@ jobs:
             echo "::error::Admin build failed:%0A$log"
             exit 1
           fi
-      - name: Name executable
-        shell: pwsh
-        run: Copy-Item target/release/murgi-admin-panel.exe target/release/Murgi-Admin-Panel.exe
       - name: Upload admin panel
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
